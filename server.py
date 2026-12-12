@@ -21,6 +21,19 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         path = self.path.split("?")[0][1:] or "index.html"
+        if path in ("view", "view/"):
+            path = "view/index.html"
+        if (
+            path.startswith("view/")
+            and Path(path).parent == Path("view")
+            and Path("web", path).is_file()
+        ):
+            import mimetypes
+
+            return self.send(
+                Path("web", path).read_bytes(),
+                mimetypes.guess_type(path)[0] or "application/octet-stream",
+            )
         if path in ["index.html", "leaflet.css", "leaflet.js", "app.js", "places.json"]:
             import mimetypes
 

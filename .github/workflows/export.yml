@@ -20,7 +20,7 @@ jobs:
           cache: pip
       - run: sudo apt-get update -qq && sudo apt-get install -y osmium-tool
       - run: python -m pip install -r requirements.txt
-      - run: python -m unittest test_core test_improvements
+      - run: python -m unittest test_core test_improvements test_downloads test_hq
       - name: Export
         env:
           REQUEST: ${{ inputs.route }}

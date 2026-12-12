@@ -20,13 +20,14 @@ def publish(repo):
         "places.json",
     ]:
         shutil.copyfile(Path("web") / name, dest / name)
+    shutil.copytree("web/view", dest / "view", dirs_exist_ok=True)
     (dest / ".nojekyll").touch()
     (dest / "index.html").write_text(
         (dest / "index.html")
         .read_text()
         .replace(
             '<script src="app.js">',
-            '<script src="cloud.js?v=3"></script><script src="app.js?v=3">',
+            '<script src="cloud.js?v=4"></script><script src="app.js?v=4">',
         )
     )
     ids = {node: i for i, node in enumerate(graph)}

@@ -104,5 +104,5 @@ async function cloudInit(){
   window.open(base+'/issues/new?'+query,'_blank','noopener,noreferrer')
   track()
  }
- if(job){points=job.data.points;$('margin').value=job.data.margin;$('grid').value=job.data.grid;await update(true);track()}
+ if(job){$('hq').checked=!!job.data.hq;points=job.data.points;$('margin').value=job.data.margin;$('grid').value=job.data.grid;await update(true);track()}
 }

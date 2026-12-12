@@ -9,7 +9,7 @@ map.attributionControl.addAttribution('<a href="https://www.geonames.org/">GeoNa
 const group=L.layerGroup().addTo(map)
 let points=[],line,band,revision=0,busy=false,region
 let snapped=null, demoMode=false
-const settings=()=>({points:snapped||points,margin:+$('margin').value,grid:+$('grid').value})
+const settings=()=>({points:snapped||points,margin:+$('margin').value,grid:+$('grid').value,...($('hq').checked?{hq:true}:{})})
 const note=s=>$('note').textContent=s
 async function api(url,data){
  if(typeof cloudApi==="function")return cloudApi(url,data)
@@ -109,7 +109,7 @@ async function update(center=false){
 let free=false,stroke=null
 function locate(latlng,zoom,label){
  if(busy)return
- demoMode=false;points=[];mode(false);update()
+ $('hq').checked=false;demoMode=false;points=[];mode(false);update()
  const mobile=innerWidth<=680
  const shift=mobile?[0,Math.max(0,(innerHeight-document.querySelector('section').getBoundingClientRect().top-118)/2)]:[-150,0]
  map.setView(map.unproject(map.project(latlng,zoom).add(shift),zoom),zoom,{animate:false})
@@ -186,8 +186,19 @@ function mode(draw,hand=false){
 $('draw').onclick=()=>mode(true);$('pan').onclick=()=>mode(false)
 map.on('click',e=>{if($('draw').classList.contains('active')&&!busy){points.push([e.latlng.lng,e.latlng.lat]);update()}})
 $('undo').onclick=()=>{points.pop();update()}
-$('clear').onclick=()=>{points=[];mode(true);update()}
+$('clear').onclick=()=>{$('hq').checked=false;points=[];mode(true);update()}
 $('fit').onclick=fit
+$('hq').onchange=()=>{
+ if($('hq').checked){
+   if(points.some(([x,y])=>x<11.2||x>14.95||y<51.3||y>53.6)){
+     $('hq').checked=false;note('HQ ist zunächst nur für Brandenburg verfügbar.')
+   }else{
+     $('grid').value=2
+     note('HQ · Nur mit LGB-Abdeckung. Bei großen Strecken 4 m wählen.')
+   }
+ }
+ $('zip').hidden=true;refresh()
+}
 $('margin').oninput=$('grid').onchange=()=>{$('zip').hidden=true;refresh()}
 map.on('zoomend moveend',()=>{
  const c=map.getCenter()
@@ -238,7 +249,7 @@ $('demo').onclick=async()=>{
  $('demo').disabled=true
  try{
   await loadDemo()
-  demoMode=true;mode(true);search.value='Bremen'
+  $('hq').checked=false;demoMode=true;mode(true);search.value='Bremen'
   points=(await api('/demo')).points.slice()
   await update(true)
  }finally{$('demo').disabled=false}
