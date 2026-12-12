@@ -64,7 +64,7 @@ async function cloudInit(){
   if(!job||checking)return
   clearTimeout(timer)
   const current=job
-  if(Date.now()-job.time>1800000){finish();note('Zeitlimit erreicht. Bitte GitHub Issues prüfen.');return}
+  if(Date.now()-job.time>2100000){finish();note('Zeitlimit erreicht. Bitte GitHub Issues prüfen.');return}
   checking=true
   try{
    const r=await fetch('https://api.github.com/repos/'+repo+'/issues?state=all&creator='+owner+'&sort=updated&per_page=30',{cache:'no-store'})

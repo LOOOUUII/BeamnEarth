@@ -79,7 +79,7 @@ with sync_playwright() as pw:
         )
         tab.close()
         p.bring_to_front()
-        p.wait_for_selector("#zip:visible", timeout=1200000)
+        p.wait_for_selector("#zip:visible", timeout=2100000)
         print(p.get_attribute("#zip", "href"), flush=True)
         with p.expect_download(timeout=90000) as download:
             p.tap("#zip")

@@ -1,5 +1,6 @@
 """Automatic regional imports in a job-local cache. No changes to the demo."""
 
+import sys
 import gzip, json, hashlib, subprocess, time, os, shutil, tempfile
 from pathlib import Path
 import requests
@@ -10,7 +11,21 @@ CACHE = Path(".cache")
 BASE = "https://download.geofabrik.de/"
 
 
+MIRROR = "https://ftp.gwdg.de/pub/misc/openstreetmap/download.geofabrik.de/germany-latest.osm.pbf"
+
+
 def download(url, path, limit):
+    for delay in (0, 3, 9):
+        time.sleep(delay)
+        try:
+            return fetch(url, path, limit)
+        except requests.RequestException:
+            if delay == 9:
+                raise
+            print("Download unterbrochen, neuer Versuch", flush=True, file=sys.stderr)
+
+
+def fetch(url, path, limit):
     if path.exists() and time.time() - path.stat().st_mtime < 86400:
         return
     with requests.get(
@@ -81,8 +96,21 @@ def region_for(config):
     if not shutil.which("osmium"):
         raise RuntimeError("Für Deutschland-Import osmium-tool installieren")
     index = CACHE / "index.json"
-    download(BASE + "index-v1.json", index, 50_000_000)
-    urls = sources(json.loads(index.read_bytes()), area)
+    try:
+        download(BASE + "index-v1.json", index, 50_000_000)
+        urls = sources(json.loads(index.read_bytes()), area)
+        for url in urls:
+            name = url.split("/")[-1].removesuffix("-latest.osm.pbf")
+            if not name.replace("-", "").isalnum():
+                raise ValueError("Ungültiger Regionsname")
+            download(url, CACHE / (name + ".osm.pbf"), 6_000_000_000)
+    except requests.RequestException:
+        print(
+            "Geofabrik nicht erreichbar. Nutze Deutschland-Auszug des GWDG-Spiegels.",
+            file=sys.stderr,
+            flush=True,
+        )
+        urls = [MIRROR]
     with tempfile.TemporaryDirectory(dir=CACHE) as td:
         clips = []
         for i, url in enumerate(urls):
