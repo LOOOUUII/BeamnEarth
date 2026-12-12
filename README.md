@@ -2,6 +2,23 @@
 
 Lokaler Open-Source-Prototyp für BeamNG.drive. Die mitgelieferte Strecke führt über die A1 bei Bremen und die Weser. Das erzeugte ZIP ist ein **experimentelles Level**. Es wurde außerhalb des Spiels geprüft. Laden, Fahren, Fahrzeugkollision, KI, Beleuchtung und Bildrate sind offen.
 
+## GitHub Pages und iPhone
+
+Die öffentliche Version liegt in docs/. Sie verwendet die statische Region und einen gerichteten Straßengraphen für die Vorschau. Die endgültige Streckenberechnung und der Export laufen auf einem Ubuntu-Runner von GitHub Actions. Bei parallelen Fahrbahnen kann die Vorschau durch unterschiedliche Entfernungsberechnung leicht abweichen.
+
+1. Im Browser „Neu“ antippen und Wegpunkte setzen. „Verschieben“ verhindert versehentliche Punkte. Für die erste Probe die voreingestellte A1 verwenden.
+2. „Mit GitHub generieren“ öffnet ein vorausgefülltes Issue. Nur der angemeldete persönliche Repository-Inhaber darf die Generierung auslösen. Titel und Inhalt unverändert absenden. Route und Ergebnis werden öffentlich. Für private Strecken den lokalen Editor verwenden.
+3. Zum Kartentab zurückkehren. Die Website prüft alle 20 Sekunden den Issue-Titel über die öffentliche GitHub-API. Der Browser speichert nur den letzten Auftrag mit Route, Zeit und Zufalls-ID in localStorage. Bei einem Tabwechsel oder Neuladen wird die Abfrage fortgesetzt. Nach 30 Minuten endet die Anzeige. Eine API-Ratenbegrenzung kann sie früher verzögern. „Verfolgung beenden“ stoppt die Abfrage. Der Serverauftrag läuft weiter.
+4. Über „ZIP laden“ die Datei in Safari herunterladen. Unter GitHub Releases bleibt sie öffentlich erhalten, bis der Inhaber die Vorabversion löscht. Die öffentliche Route bleibt im Issue. Der reguläre manuelle Actions-Export erzeugt weiterhin ein temporäres Artefakt.
+
+Die Anmeldung erfolgt ausschließlich auf github.com. Es gibt keinen Browserzugriff auf Schreib-Tokens. Der Workflow map.yml nimmt nur neu eröffnete Issues des Inhabers an. Er prüft Absender, Titel, Koordinaten und Parameter und übergibt Eingaben ohne Shell-Interpolation. Nur der Exportjob erhält Schreibrechte für Issues und Releases. Der kurzlebige GITHUB_TOKEN wird von GitHub bereitgestellt. Repositories von Organisationen werden vom Inhaber-Modell nicht unterstützt.
+
+### Veröffentlichung und Tests
+
+Für ein öffentliches persönliches Repository mit Issues und aktivierten Actions die Dateien nach main übernehmen. In Settings → Pages „Deploy from a branch“ mit main und /docs wählen. Jeder Push mit Änderungen unter docs/ aktualisiert die Website. Alternativ richtet ./deploy.sh OWNER/REPO bei bestehender Git-Historie und passender gh-Anmeldung den Branch und Pages ein. Das Skript überschreibt keine fremde Historie. Nach Änderungen in web/ oder data/ die statische Ausgabe mit python pages.py OWNER/REPO aktualisieren und docs/ mit einchecken.
+
+Zum lokalen Test python -m http.server 8111 -b 127.0.0.1 starten und http://127.0.0.1:8111/docs/ öffnen. python test_pages.py prüft die Touch-Oberfläche mit Chromium. WEBKIT=1 python test_pages.py nutzt Playwright WebKit. Die Tests simulieren GitHub-Antworten und erzeugen keine öffentlichen Issues. Die öffentlichen Endpunkte sind für einzelne Aufträge gedacht. Bei vielen Statusabfragen kann GitHub die anonyme API drosseln.
+
 ## Schnellstart
 
 Python 3.12 im entpackten Projektordner verwenden.

@@ -1,0 +1,36 @@
+<!doctype html><html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>BeamEarth · Streckeneditor</title>
+<link rel="stylesheet" href="leaflet.css">
+<style>
+*{box-sizing:border-box}body{margin:0;font:14px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#131d2b;--blue:#1262ee}
+#map{position:absolute;inset:0;background:#eff0e9}header,section,nav,#place{position:absolute;z-index:500;background:#fffffff5;box-shadow:0 6px 25px #20324921,0 1px 3px #21304620;backdrop-filter:blur(16px);border:1px solid white;border-radius:20px}
+header{left:24px;top:24px;padding:13px 18px;font-size:21px;font-weight:700;letter-spacing:-.8px;display:flex;align-items:center;gap:10px}
+svg{vertical-align:middle}small{font-size:12px;color:#687487;letter-spacing:0;font-weight:500}header small{border-left:1px solid #ddd;padding-left:13px;margin-left:6px}
+section{bottom:28px;left:24px;width:330px;padding:23px}
+h1{font-size:25px;margin:6px 0;letter-spacing:-1px}p{color:#626d7d;line-height:1.45;margin:8px 0 16px}
+.row,nav{display:flex;justify-content:space-between;align-items:center;gap:6px}label{display:block;font-weight:600}output{color:var(--blue);font-weight:600}input{width:100%;margin:16px 0 20px;accent-color:var(--blue)}
+button,select,a.save{font:inherit;font-weight:550;cursor:pointer;background:#eef1f6;border:0;border-radius:11px;padding:11px 13px;color:inherit;text-decoration:none;text-align:center}
+button:hover,a.save:hover{filter:brightness(.95)}button:disabled{opacity:.55;cursor:default}
+.primary,nav .active{background:var(--blue);color:white}.primary{width:100%;margin:20px 0 10px;padding:15px;font-size:15px}
+nav{top:24px;right:24px;padding:6px;border-radius:16px}nav button{background:transparent}
+hr{border:none;border-top:1px solid #e4e6ec;margin:18px 0}
+#place{right:18px;bottom:32px;padding:10px 16px;font-weight:550}
+#note{display:block;margin-top:12px;line-height:1.4}progress{width:100%;accent-color:var(--blue)}
+.pin{background:#1766f4;border:3px solid white;border-radius:50%;box-shadow:0 2px 6px #19336355;color:white;text-align:center;line-height:22px;font-weight:700}
+.leaflet-top{top:90px}.leaflet-right{right:15px}.leaflet-control-zoom{border:none!important;border-radius:14px!important;overflow:hidden}
+@media(max-width:680px){header{left:10px;top:10px;padding:8px;font-size:16px}header small,#place{display:none}nav{top:65px;left:10px;right:auto}nav button{padding:9px}section{left:10px;bottom:20px;width:calc(100% - 20px);padding:14px}h1{font-size:20px}p,hr{margin:6px 0}input{margin:8px 0}.primary{margin:8px 0;padding:11px}.leaflet-top{top:55px}.leaflet-right{right:0}#note{margin-top:5px}}
+@media(max-width:680px){section{bottom:max(18px,env(safe-area-inset-bottom));max-height:49dvh;overflow:auto}nav{top:calc(58px + env(safe-area-inset-top))}header{top:calc(8px + env(safe-area-inset-top))}button,select,a.save{min-height:44px}input{height:24px}select{font-size:16px}}
+section.tracking>p,section.tracking>hr,section.tracking>input,section.tracking>.row:not(:first-child),section.tracking>#export{display:none}section.tracking progress{margin:12px 0}section.tracking button{margin-top:12px}@media(max-width:680px){section>p{font-size:12px;margin:4px 0}section{padding:10px 14px}section hr{margin:4px 0}section input{margin:2px 0}.primary{margin:4px 0}section>h1{margin:2px 0}}
+</style>
+<div id="map"></div>
+<header><svg width="32" height="32" viewBox="0 0 32 32"><rect width="32" height="32" rx="10" fill="#1262ee"/><path d="M5 22L13 9L18 17L22 11L28 22M10 24L16 19" fill="none" stroke="white" stroke-width="2.6" stroke-linejoin="round"/></svg>BeamEarth <small>Streckeneditor</small></header>
+<nav><button id="draw" class="active">✎ Zeichnen</button><button id="pan">Verschieben</button><button id="undo" title="Letzten Punkt entfernen">↶</button><button id="clear">Neu</button></nav>
+<section><div class="row"><small>BEAMNG.DRIVE</small><output id="km"></output></div><h1>Deine Strecke</h1>
+<p>Tippe auf die Karte. Die Route folgt automatisch dem Straßennetz.</p>
+<div class="row"><button id="fit">Route zeigen</button><button id="demo">Beispiel A1</button></div><hr>
+<div class="row"><label for="margin">Umgebung je Seite</label><output id="width"></output></div>
+<input type="range" min="50" max="1000" step="50" id="margin" value="500">
+<div class="row"><label for="grid">Geländeraster</label><select id="grid"><option value="2">2 m</option><option value="4" selected>4 m</option><option value="8">8 m</option></select></div>
+<button class="primary" id="export" disabled>ZIP generieren ↓</button><progress hidden max="100"></progress>
+<div class="row"><a class="save" id="config" download="route.json">Route speichern</a><a class="save" hidden id="zip" download="BeamEarth.zip">ZIP laden ↓</a></div>
+<small id="note" role="status"></small></section><div id="place"></div>
+<script src="leaflet.js"></script><script src="cloud.js"></script><script src="app.js"></script></html>

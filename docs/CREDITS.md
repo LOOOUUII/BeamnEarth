@@ -1,0 +1,1 @@
+© OpenStreetMap contributors, https://www.openstreetmap.org/copyright · ODbL 1.0 · Bremen via https://download.geofabrik.de/europe/germany/bremen.html · Derived database region.gz ODbL 1.0. Terrain Tiles credits in terrain.md.

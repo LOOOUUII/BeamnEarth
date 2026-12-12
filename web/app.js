@@ -9,6 +9,7 @@ let points=[],line,band,revision=0,busy=false,region
 const settings=()=>({points,margin:+$('margin').value,grid:+$('grid').value})
 const note=s=>$('note').textContent=s
 async function api(url,data){
+ if(typeof cloudApi==="function")return cloudApi(url,data)
  const r=await fetch(url,data?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)}:{})
  const result=await r.json()
  if(result.error)throw Error(result.error)
@@ -85,7 +86,7 @@ $('export').onclick=async()=>{
  }
  }catch(e){note(e.message)}finally{disable(false);bar.hidden=true}
 }
-$('demo').onclick=async()=>{points=(await api('/demo')).points;update(true)}
+$('demo').onclick=async()=>{points=(await api('/demo')).points.slice();return update(true)}
 async function init(){
  const [[w,s,e,n],features]=await api('/region')
  region=L.latLngBounds([s,w],[n,e])
@@ -100,6 +101,6 @@ async function init(){
  L.polyline(p.map(rev),{interactive:false,opacity:1,color:border?'#deded6':major?'#ffd289':'white',weight:(major?6:h==='service'?1.5:3)+(border?2:0)}).addTo(local)
  }
  L.rectangle(region,{fill:false,color:'#667787',weight:1,dashArray:'6 6'}).addTo(map)
- mode(true);map.setView(region.getCenter(),14);if(region.contains([53.032,8.87]))$('demo').click();else{$('demo').hidden=true;update()}
+ mode(true);map.setView(region.getCenter(),14);if(region.contains([53.032,8.87]))await $('demo').onclick();else{$('demo').hidden=true;update()}
 }
-init().catch(e=>note(e.message))
+init().then(()=>typeof cloudInit==='function'&&cloudInit()).catch(e=>note(e.message))
