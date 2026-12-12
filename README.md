@@ -2,15 +2,15 @@
 
 [Editor öffnen](https://looouuii.github.io/BeamnEarth/) · [A1-Testkarte herunterladen](https://github.com/LOOOUUII/BeamnEarth/releases/download/map-3/BeamEarth.zip)
 
-Lokaler Open-Source-Prototyp für BeamNG.drive. Die mitgelieferte Strecke führt über die A1 bei Bremen und die Weser. Das erzeugte ZIP ist ein **experimentelles Level**. Es wurde außerhalb des Spiels geprüft. Laden, Fahren, Fahrzeugkollision, KI, Beleuchtung und Bildrate sind offen.
+Open-Source-Prototyp für BeamNG.drive. Die Karte startet in der Deutschlandansicht ohne voreingestellte Route. Das erzeugte ZIP ist ein **experimentelles Level**. Es wurde außerhalb des Spiels geprüft. Laden, Fahren, Fahrzeugkollision, KI, Beleuchtung und Bildrate sind offen.
 
 ## GitHub Pages und iPhone
 
 Die öffentliche Version liegt in docs/. Die endgültige Streckenberechnung und der Export laufen auf einem Ubuntu-Runner von GitHub Actions. Bei parallelen Fahrbahnen kann die Vorschau durch unterschiedliche Entfernungsberechnung leicht abweichen.
 
-1. Im Browser „Neu“ antippen und Wegpunkte setzen. „Verschieben“ verhindert versehentliche Punkte. Für die erste Probe die voreingestellte A1 verwenden.
+1. Oben Ort oder PLZ suchen, beispielsweise Michendorf oder 14552. Treffer antippen und im Modus „Karte“ zum Start zoomen. Mit „Freihand“ in Fahrtrichtung über die Autobahn streichen oder mit „Punkte“ einzelne Wegpunkte setzen.
 2. „Mit GitHub generieren“ öffnet ein vorausgefülltes Issue. Nur der angemeldete persönliche Repository-Inhaber darf die Generierung auslösen. Titel und Inhalt unverändert absenden. Route und Ergebnis werden öffentlich. Für private Strecken den lokalen Editor verwenden.
-3. Zum Kartentab zurückkehren. Die Website prüft alle 20 Sekunden den Issue-Titel über die öffentliche GitHub-API. Der Browser speichert nur den letzten Auftrag mit Route, Zeit und Zufalls-ID in localStorage. Bei einem Tabwechsel oder Neuladen wird die Abfrage fortgesetzt. Nach 30 Minuten endet die Anzeige. Eine API-Ratenbegrenzung kann sie früher verzögern. „Verfolgung beenden“ stoppt die Abfrage. Der Serverauftrag läuft weiter.
+3. Zum Kartentab zurückkehren. Die Website prüft alle 20 Sekunden den Issue-Titel über die öffentliche GitHub-API. Der Browser speichert nur den letzten Auftrag mit Route, Zeit und Zufalls-ID in localStorage. Bei einem Tabwechsel oder Neuladen wird die Abfrage fortgesetzt. Nach 35 Minuten endet die Anzeige. Eine API-Ratenbegrenzung kann sie früher verzögern. „Verfolgung beenden“ stoppt die Abfrage. Der Serverauftrag läuft weiter.
 4. Über „ZIP laden“ die Datei in Safari herunterladen. Unter GitHub Releases bleibt sie öffentlich erhalten, bis der Inhaber die Vorabversion löscht. Die öffentliche Route bleibt im Issue. Der reguläre manuelle Actions-Export erzeugt weiterhin ein temporäres Artefakt.
 
 Die Anmeldung erfolgt ausschließlich auf github.com. Es gibt keinen Browserzugriff auf Schreib-Tokens. Der Workflow map.yml nimmt nur neu eröffnete Issues des Inhabers an. Er prüft Absender, Titel, Koordinaten und Parameter und übergibt Eingaben ohne Shell-Interpolation. Nur der Exportjob erhält Schreibrechte für Issues und Releases. Der kurzlebige GITHUB_TOKEN wird von GitHub bereitgestellt. Repositories von Organisationen werden vom Inhaber-Modell nicht unterstützt.
@@ -35,7 +35,7 @@ python -m pip install -r requirements.txt
 python server.py
 ```
 
-[Editor öffnen](http://127.0.0.1:8080). Der Server lauscht nur lokal. Die A1 ist vorausgewählt. „Neu“ leert die Route. Start, Zwischenpunkte und Ziel durch Klick oder Antippen setzen. Ziehen verschiebt die Karte. „Verschieben“ sperrt die Punkteingabe. ↶ entfernt den letzten Punkt. Unter „Umgebung je Seite“ den beidseitigen Abstand einstellen. „ZIP generieren“ berechnet die Karte, danach „ZIP laden“. Die generierten Dateien sind bis zum Serverende abrufbar. „Route speichern“ exportiert die Eingabe für die Kommandozeile und GitHub.
+[Editor öffnen](http://127.0.0.1:8080). Der Server lauscht nur lokal. Die A1 steht über „Demo A1“ zur Verfügung. „Neu“ leert die Route. Start, Zwischenpunkte und Ziel durch Klick oder Antippen setzen. Ziehen verschiebt die Karte. „Karte“ sperrt die Punkteingabe. ↶ entfernt den letzten Punkt. Unter „Umgebung je Seite“ den beidseitigen Abstand einstellen. „ZIP generieren“ berechnet die Karte, danach „ZIP laden“. Die generierten Dateien sind bis zum Serverende abrufbar. „Route speichern“ exportiert die Eingabe für die Kommandozeile und GitHub.
 
 ```sh
 python build.py route.json
@@ -47,11 +47,13 @@ Zum Spieltest die erzeugte BeamEarth.zip direkt in den mods-Ordner des aktiven B
 
 ## Deutschland und Routing
 
-„DE“ zeigt die Deutschlandkarte. Im Modus „Karte“ zum Start zoomen. Mit „Neu“ löschen und per Klick oder Berührung einzelne Punkte setzen. Für eine durchgehende Linie „Freihand“ wählen und mit Finger oder Maus ziehen. Ein neuer Strich ersetzt die bisherige Linie. Der Editor reduziert ihn auf maximal 32 Wegpunkte. An engen Parallelfahrbahnen besser wenige präzise Punkte in Fahrtrichtung setzen.
+„Deutschland“ und die Auswahl eines neuen Suchtreffers löschen die bisherigen Wegpunkte. Die Ortssuche verwendet die lokale, gekürzte [GeoNames-Postleitzahlendatei](https://download.geonames.org/export/zip/DE.zip) unter [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Mit python places.py lässt sich die Datei erneuern. Im Modus „Karte“ zum Start zoomen. Mit „Neu“ löschen und per Klick oder Berührung einzelne Punkte setzen. Für eine durchgehende Linie „Freihand“ wählen und mit Finger oder Maus ziehen. Ein neuer Strich ersetzt die bisherige Linie. Der Editor reduziert ihn auf maximal 32 Wegpunkte. An engen Parallelfahrbahnen besser wenige präzise Punkte in Fahrtrichtung setzen.
 
-Bremen verwendet die mitgelieferte OSM-Region mit offlinefähiger Vorschau. Außerhalb werden Koordinaten zur Vorschau an den [öffentlichen OSRM-Demodienst](https://project-osrm.org/docs/v5.24.0/api/) übertragen. Die Kartenansicht lädt OSM-Kacheln. Es gibt keine Verfügbarkeitsgarantie. Für größere öffentliche Installationen sind eigene Routing- und Kacheldienste erforderlich. Der Export ermittelt die endgültige Route aus den übergebenen Punkten neu. Abweichungen zur OSRM-Vorschau sind möglich.
+„Demo A1“ verwendet die mitgelieferte OSM-Region. Bei frei gewählten Orten werden Koordinaten und Zeichenrichtung zur Vorschau an den [öffentlichen OSRM-Demodienst](https://project-osrm.org/docs/v5.24.0/api/) übertragen. Die Kartenansicht lädt OSM-Kacheln. Es gibt keine Verfügbarkeitsgarantie. Für größere öffentliche Installationen sind eigene Routing- und Kacheldienste erforderlich. Der Export ermittelt die endgültige Route aus den übergebenen Punkten neu. Abweichungen zur OSRM-Vorschau sind möglich.
 
-**Kein manueller Geodatendownload.** Der Cloud-Runner installiert osmium-tool, sucht über den [Geofabrik-Index](https://download.geofabrik.de/index-v1.json) geeignete deutsche Regionalauszüge, schneidet die Umgebung aus und kombiniert bei Bedarf mehrere PBF-Dateien. Die Extraktion arbeitet mit mindestens 1.500 m Puffer um das Rechteck der Wegpunkte. Umwege außerhalb dieses Fensters, Grenzübertritte ins Ausland und fehlende OSM-Daten können zu einem Abbruch führen. Pro Quelldatei gilt ein Limit von 6 GB. Große Regionen können die Laufzeit von 20 Minuten oder das Speicherlimit des Runners überschreiten. Lokale Downloads unter .cache werden bis zu 24 Stunden wiederverwendet. Das ZIP enthält die verwendete abgeleitete Datenbank unter source/region.gz.
+Die Vorschau vermeidet große Umwege an Auffahrten, indem sie bei Bedarf eine zweite Abfrage mit Start und Ziel durchführt. Diese Alternative wird nur verwendet, wenn alle vereinfachten Wegpunkte innerhalb von 100 m liegen. Blau zeigt den berechneten Verlauf. Orange gestrichelt bedeutet, dass es keine belastbare Vorschau gibt. Dann berechnet erst der Export die Route und kann scheitern. Die endgültige Suche bewertet die Fahrtrichtung der Straßenkanten und bevorzugt die Autobahn.
+
+**Kein manueller Geodatendownload.** Der Cloud-Runner installiert osmium-tool, sucht über den [Geofabrik-Index](https://download.geofabrik.de/index-v1.json) geeignete deutsche Regionalauszüge, schneidet die Umgebung aus und kombiniert bei Bedarf mehrere PBF-Dateien. Die Extraktion arbeitet mit mindestens 1.500 m Puffer um das Rechteck der Wegpunkte. Umwege außerhalb dieses Fensters, Grenzübertritte ins Ausland und fehlende OSM-Daten können zu einem Abbruch führen. Nach zwei Wiederholungsversuchen bei Netzwerkfehlern greift der Import auf den [GWDG-Spiegel](https://ftp.gwdg.de/pub/misc/openstreetmap/download.geofabrik.de/) zurück. Diese Ausweichquelle enthält Deutschland am Stück und kann rund 5 GB herunterladen. Bei 3 % läuft der Import einschließlich der Extraktion. Pro Quelldatei gilt ein Limit von 6 GB. Große Regionen können die Laufzeit von 30 Minuten oder das Speicherlimit des Runners überschreiten. Lokale Downloads unter .cache werden bis zu 24 Stunden wiederverwendet. Das ZIP enthält die verwendete abgeleitete Datenbank unter source/region.gz.
 
 Für lokale Exporte außerhalb der mitgelieferten Region zusätzlich das Kommando osmium aus [osmium-tool](https://osmcode.org/osmium-tool/) installieren, etwa unter Debian oder Ubuntu mit `sudo apt install osmium-tool`. Dann `python build.py hamburg.json` ausführen. Für lokale Einzelaufträge verwendet der Webserver einen separaten Python-Prozess. Der automatische Import verändert die mitgelieferte Datenbank nicht.
 
@@ -91,6 +93,19 @@ Die Rechtecke überschreiten die Grenze von 1,4 Millionen Rasterpunkten. Ein ges
 
 Zielsystem Ryzen 5 5500, RX 6500 XT, 16 GB RAM, 1080p. Für den Benchmark die Strecke nach Aufwärmen dreimal ohne und mit acht KI-Fahrzeugen abfahren. Framezeiten, 1%-Low, RAM und VRAM protokollieren. 60 FPS entsprechen 16,67 ms pro Bild. Es liegen keine Messwerte auf der Zielhardware vor.
 
+## A10 bei Michendorf reproduzieren
+
+[Geprüfte ZIP herunterladen](https://github.com/LOOOUUII/BeamnEarth/releases/download/map-5/BeamEarth.zip) · [GitHub-Actions-Lauf](https://github.com/LOOOUUII/BeamnEarth/actions/runs/48985621584)
+
+Die veröffentlichte Website erzeugte mit der Touch-Geste eine Vorschau von 2,89 km. Die autorisierte GitHub-CLI hat den im Browser erzeugten Issue-Inhalt unverändert übermittelt. Der Testbrowser hat die fertige Datei über „ZIP laden“ heruntergeladen. Die Prüfung ergab 2.876 m Fahrstrecke, 100 % innerhalb des A10-Achsenpuffers, 204 Straßenabschnitte im Korridor und 142 geprüfte COLLADA-Dateien. Die reine Workflow-Laufzeit betrug 3 min 6 s. Das erste Experiment scheiterte am Netzwerkzugriff auf den Datenindex. Wiederholungsversuche und Ausweichquelle sind durch simulierte Ausfälle getestet. Im erfolgreichen Lauf war kein Spiegel nötig.
+
+
+1. Im [Editor](https://looouuii.github.io/BeamnEarth/) nach **Michendorf** oder **14552** suchen. Die Ortsauswahl setzt den Ausschnitt, ohne einen Startpunkt vorzugeben.
+2. „Freihand“ wählen und auf dem südlichen Berliner Ring von westlich der Anschlussstelle Michendorf über die B 2 nach Osten zeichnen. Die Beispielroute liegt etwa zwischen 13,009° und 13,049° östlicher Länge. Alternativ mit „Punkte“ Start und Ziel setzen.
+3. Die Vorschau zeigt ca. 2,89 km auf der A 10. Der Export mit 500 m Umgebung und 4 m Raster verwendet die Geodaten zum Zeitpunkt des Abrufs. Die gespeicherten Stützpunkte befinden sich in michendorf.json.
+
+Der Test `SITE=https://looouuii.github.io/BeamnEarth/ python test_michendorf.py` sendet Touch-Ereignisse an die echte Karte im emulierten iPhone-13-Profil von Chromium. Er prüft die Suche, die erkannte Straße, den GitHub-Dialog und die übergebenen Koordinaten. Ohne CAPTURE veröffentlicht er kein Issue. `SITE=https://looouuii.github.io/BeamnEarth/ python test_germany_ui.py` prüft den Wechsel von Bremen nach Michendorf und Hamburg mit Playwright WebKit. `python check_michendorf.py BeamEarth.zip` prüft die heruntergeladene ZIP und rekonstruiert die Route aus dem enthaltenen OSM-Auszug. Mindestens 99,5 % der rekonstruierten Länge müssen im 0,5-m-Puffer der A10-Achsen liegen.
+
 ## Tests und Automatisierung
 
 Die Regionssuche wurde mit Koordinaten aller 16 Landeshauptstädte geprüft. Das ist ein Test der Datenquellenauswahl. Vollständige Exporte wurden für Bremen und [Hamburg](https://github.com/LOOOUUII/BeamnEarth/actions/runs/48982301893) geprüft. Der Hamburger Test lief vor der abschließenden Vertex-Optimierung. Die Live-Seite lässt sich mit `SITE=https://looouuii.github.io/BeamnEarth/ ONLINE=1 python test_draw.py` mit Playwright in Chromium und WebKit prüfen. Dazu muss Playwright WebKit installiert sein. Emulation ersetzt weder ein physisches iPhone noch einen BeamNG-Test.
@@ -98,7 +113,7 @@ Die Regionssuche wurde mit Koordinaten aller 16 Landeshauptstädte geprüft. Das
 
 ```sh
 python -m pip install -r requirements-dev.txt
-python -m unittest test_core test_improvements
+python -m unittest test_core test_improvements test_downloads
 python check_regions.py
 python test_mcp.py
 # Zusätzlich bei laufendem Editor mit Chromium unter /usr/bin/chromium
