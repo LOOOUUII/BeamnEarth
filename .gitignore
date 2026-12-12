@@ -1,0 +1,6 @@
+.venv/
+__pycache__/
+*.zip
+*.pbf
+data/dem.tif
+.ruff_cache/

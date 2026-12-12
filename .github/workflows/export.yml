@@ -1,0 +1,36 @@
+name: BeamEarth
+on:
+  workflow_dispatch:
+    inputs:
+      route:
+        description: Inhalt einer gespeicherten route.json (leer für A1)
+        type: string
+        required: false
+permissions:
+  contents: read
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: python -m pip install -r requirements.txt
+      - run: python test_core.py
+      - name: Export
+        env:
+          REQUEST: ${{ inputs.route }}
+        run: |
+          if [ -n "$REQUEST" ]; then printf '%s' "$REQUEST" > route.json; fi
+          python build.py
+          python verify.py
+          python profile_route.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BeamEarth
+          path: BeamEarth.zip
+          retention-days: 3
+          compression-level: 0
