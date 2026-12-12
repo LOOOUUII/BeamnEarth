@@ -17,7 +17,8 @@ def validate(event, repo):
         raise PermissionError("Unauthorized request")
     data = json.loads(issue["body"])
     if (
-        set(data) != {"points", "margin", "grid"}
+        set(data) - {"hq"} != {"points", "margin", "grid"}
+        or type(data.get("hq", False)) != bool
         or type(data["margin"]) != int
         or data["margin"] not in range(50, 1001, 50)
         or type(data["grid"]) != int

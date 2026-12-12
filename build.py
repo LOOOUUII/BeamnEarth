@@ -26,13 +26,25 @@ def build(config, out, progress=print):
     lo = np.floor(np.array(corridor.bounds[:2]) - offset) - 12
     hi = np.ceil(np.array(corridor.bounds[2:]) - offset) + 12
     step = int(config.get("grid", 4))
-    if step not in (2, 4, 8) or np.prod((hi - lo) / step) > 1400000:
+    if step not in (2, 4, 8) or np.prod((hi - lo) / step) > (
+        1650000 if config.get("hq") else 1400000
+    ):
         raise ValueError(
             "Raster zu groß. Kürzere Strecke oder gröberes Raster auswählen."
         )
     progress(10)
     X, Y = np.meshgrid(*[np.arange(a, b + step, step) for a, b in zip(lo, hi)])
-    Z = gaussian_filter(elevation(X + offset[0], Y + offset[1]), 0.8)
+    region = None
+    if config.get("hq"):
+        from bb import Region
+        from forest import Forest
+        from roads import crs
+
+        region = Region(crs, offset, X, Y)
+        forest = Forest()
+        Z = gaussian_filter(region.z, 0.45)
+    else:
+        Z = gaussian_filter(elevation(X + offset[0], Y + offset[1]), 0.8)
     Z -= Z.mean()
 
     def ground():
@@ -45,14 +57,16 @@ def build(config, out, progress=print):
     Z[:] = gaussian_filter(raw, max(1.0, 18 / step))
     dem = ground()
     Z[:] = raw
-    m = Mesh()
+    m = Mesh(region)
     items = []
     roads = []
-    scenery = []
+    scenery = list(region.buildings(corridor)) if region else []
     skipped = 0
     progress(22)
     for i in index.query(corridor, predicate="intersects"):
         k, g, t = objects[i]
+        if region and k == "building":
+            continue
         if k != "road":
             if k in ("wood", "water", "rail"):
                 scenery.extend(
@@ -156,6 +170,19 @@ def build(config, out, progress=print):
     for i, (p, w, n, one, t) in enumerate(roads):
         lift = clearance(p)
         z = dem(p) + 0.08 + lift
+        if region and len(p) > 2:
+            # Relax sharp vertical breaks without moving shared junctions.
+            spans = np.maximum(0.05, np.linalg.norm(np.diff(p, axis=0), axis=1))
+            movable = np.array([links.degree[tuple(q)] == 2 for q in p[1:-1]])
+            for _ in range(5):
+                slope = np.diff(z) / spans
+                bad = (abs(np.diff(slope)) > 0.022) & movable
+                if not bad.any():
+                    break
+                target = (z[:-2] * spans[1:] + z[2:] * spans[:-1]) / (
+                    spans[1:] + spans[:-1]
+                )
+                z[1:-1][bad] += 0.5 * (target[bad] - z[1:-1][bad])
         if t["highway"] == "motorway" and len(p) > 2:
             lengths = np.linalg.norm(np.diff(p, axis=0), axis=1)
             filtered.extend(
@@ -287,7 +314,12 @@ def build(config, out, progress=print):
             skipped += 1
             return
         p = np.array(pt.coords[0]) - offset
-        plant(m, p, floor(p)[0], rng)
+        if region:
+            if not forest.place(p, floor(p)[0], rng):
+                skipped += 1
+                return
+        else:
+            plant(m, p, floor(p)[0], rng)
         trees += 1
 
     for k, g, t in scenery:
@@ -321,6 +353,14 @@ def build(config, out, progress=print):
         elif k in ("building", "water"):
             if k == "building" and id(g) not in accepted:
                 skipped += 1
+                continue
+            if region and k == "building":
+                if not region.building_mesh(m, g, t, floor):
+                    accepted.remove(id(g))
+                    skipped += 1
+                    region.stats["incompleteBuildings"] = (
+                        region.stats.get("incompleteBuildings", 0) + 1
+                    )
                 continue
             for poly in s.get_parts(g):
                 if poly.geom_type != "Polygon":
@@ -373,7 +413,16 @@ def build(config, out, progress=print):
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED, compresslevel=2) as z:
         count, chunks = m.write(z, prefix, items)
         progress(88)
-        materials(z, prefix)
+        materials(z, prefix, region)
+        if region:
+            from quality import audit
+
+            quality = audit(
+                items, forest, accepted, scenery, roadmask, blocked, offset, floor, m
+            )
+            forest.write(z, prefix, items)
+            region.credits(z, prefix)
+            z.writestr(prefix + "quality.json", json.dumps(quality, allow_nan=False))
         info = dict(
             title="BeamEarth",
             authors="BeamEarth · © OpenStreetMap contributors",
@@ -397,6 +446,12 @@ def build(config, out, progress=print):
             exitBoards=signs,
             guardrails=rail_count,
         )
+        if region:
+            stats.update(
+                hq=region.stats,
+                checks=quality["checks"],
+                warnings=len(quality["warnings"]),
+            )
         for fn, obj in [("info", info), ("report", stats), ("route", config)]:
             z.writestr(prefix + fn + ".json", json.dumps(obj, allow_nan=False))
         z.writestr(

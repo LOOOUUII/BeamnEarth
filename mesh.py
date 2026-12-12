@@ -23,7 +23,7 @@ palette = dict(
 root = "/levels/beamearth/"
 
 
-def materials(z, prefix):
+def materials(z, prefix, region=None):
     rng = np.random.default_rng(4)
     mats = {
         "be_nav": {
@@ -36,7 +36,10 @@ def materials(z, prefix):
             "Stages": [{"baseColorFactor": [1, 1, 1, 0]}],
         }
     }
-    for name, color in palette.items():
+    colors = palette.copy()
+    if region:
+        colors.update(needles=(55, 90, 35), leaves=(63, 83, 28))
+    for name, color in colors.items():
         key = "be_" + name
         from scipy.ndimage import gaussian_filter
 
@@ -90,6 +93,14 @@ def materials(z, prefix):
                 1 + normal / np.linalg.norm(normal, axis=2)[:, :, None]
             )
             images["roughnessMap"] = 220 + 15 * noise
+        if region:
+            from dds import encode, textures
+
+            for field, image in textures(name, images, region).items():
+                fn = "art/" + key + field + ".dds"
+                z.writestr(prefix + fn, encode(image, field == "normalMap"))
+                layer[field] = root + fn
+            images = {}
         for field, img in images.items():
             fn = "art/" + key + field + ".png"
             buf = BytesIO()
@@ -101,11 +112,14 @@ def materials(z, prefix):
         mats[key] = dict(
             name=key, mapTo=key, version=1.5, Stages=[layer], **{"class": "Material"}
         )
+        if name in ("leaves", "needles"):
+            mats[key].update(doubleSided=True, alphaTest=True, alphaRef=76)
     z.writestr(prefix + "art/main.materials.json", json.dumps(mats))
 
 
 class Mesh:
-    def __init__(self):
+    def __init__(self, region=None):
+        self.region = region
         self.parts = defaultdict(list)
 
     def add(self, key, tri):
@@ -181,6 +195,8 @@ class Mesh:
                 steep = np.repeat(abs(n[:, 2]) < 0.6, 3)
                 uv[steep, 0] = p[steep, 0] + p[steep, 1]
                 uv[steep, 1] = p[steep, 2]
+                if k == "grass" and self.region:
+                    uv = self.region.uv(p) * 4
                 if k == "exit":
                     uv = np.tile(
                         [[0, 0], [4, 0], [4, 4], [0, 0], [4, 4], [0, 4]],
