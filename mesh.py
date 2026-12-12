@@ -121,6 +121,8 @@ class Mesh:
     def write(self, z, prefix, items):
         chunks = defaultdict(dict)
         count = 0
+        self.vertices = 0
+        self.collision_faces = 0
         for k, arrays in self.parts.items():
             t = np.concatenate(arrays)
             assert np.isfinite(t).all()
@@ -184,21 +186,38 @@ class Mesh:
                         [[0, 0], [4, 0], [4, 4], [0, 0], [4, 4], [0, 4]],
                         (len(t) // 2, 1),
                     )
+                if physical:
+                    self.collision_faces += len(t)
+                normals = np.repeat(n, 3, axis=0)
+                if k in ("grass", "asphalt", "leaf", "pine"):
+                    # Smooth connected faces without merging hard edges on structures.
+                    positions, idx = np.unique(p, axis=0, return_inverse=True)
+                    averaged = np.zeros_like(positions)
+                    np.add.at(averaged, idx, normals)
+                    lengths = np.linalg.norm(averaged, axis=1)
+                    ok = lengths[idx] > 1e-6
+                    normals[ok] = averaged[idx[ok]] / lengths[idx[ok], None]
+                vertices, indices = np.unique(
+                    np.column_stack([p - origin, normals, uv / 4]).round(5),
+                    axis=0,
+                    return_inverse=True,
+                )
+                self.vertices += len(vertices)
                 sources = []
                 inputs = c.source.InputList()
                 for typ, arr, fields in [
-                    ("VERTEX", p - origin, "XYZ"),
-                    ("NORMAL", np.repeat(n, 3, 0), "XYZ"),
-                    ("TEXCOORD", uv / 4, "ST"),
+                    ("VERTEX", vertices[:, :3], "XYZ"),
+                    ("NORMAL", vertices[:, 3:6], "XYZ"),
+                    ("TEXCOORD", vertices[:, 6:], "ST"),
                 ]:
                     sid = key + typ
                     sources.append(
-                        c.source.FloatSource(sid, arr.round(5).ravel(), tuple(fields))
+                        c.source.FloatSource(sid, arr.ravel(), tuple(fields))
                     )
                     inputs.addInput(0, typ, "#" + sid)
                 geom = c.geometry.Geometry(doc, key + "geo", key + "2", sources)
                 geom.primitives.append(
-                    geom.createTriangleSet(np.arange(len(p)), inputs, key)
+                    geom.createTriangleSet(indices.ravel(), inputs, key)
                 )
                 doc.geometries.append(geom)
                 children.append(

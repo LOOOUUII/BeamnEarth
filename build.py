@@ -11,7 +11,7 @@ if __name__ == "__main__":
     activate(json.load(open(sys.argv[1] if len(sys.argv) > 1 else "route.json")))
 from roads import route, index, objects, elevation, directed, num, bounds, ll
 from mesh import Mesh, materials
-from scenery import plant, reserve_buildings, post, exit_board
+from scenery import terrain_sampler, plant, reserve_buildings, post, exit_board
 
 
 def build(config, out, progress=print):
@@ -104,8 +104,16 @@ def build(config, out, progress=print):
         u = np.array([distance.get(tuple(a), 190) for a in p]) / 190
         return 6.2 * (1 - 3 * u**2 + 2 * u**3)
 
+    def shoulder(t):
+        return (
+            2.4 if t["highway"] == "motorway" and t.get("bridge", "no") == "no" else 0.0
+        )
+
     samples = np.concatenate(
-        [np.column_stack((p, np.full(len(p), w / 2))) for p, w, *_ in roads]
+        [
+            np.column_stack((p, np.full(len(p), w / 2 + shoulder(t))))
+            for p, w, _, _, t in roads
+        ]
     )
     near = cKDTree(samples[:, :2])
     d, j = near.query(np.stack([X, Y], 2))
@@ -113,9 +121,11 @@ def build(config, out, progress=print):
     depth = np.clip((samples[j, 2] + step + 2 - d) / (step + 1), 0, 1)
     target = dem(samples[j, :2]) - 0.27
     Z += depth * (target - Z)
-    floor = ground()
+    floor = terrain_sampler(lo, step, Z)
     grid = np.stack([X, Y, Z], 2)
-    mask = s.contains_xy(corridor, X[:-1, :-1] + offset[0], Y[:-1, :-1] + offset[1])
+    mask = s.contains_xy(
+        corridor.buffer(step * 1.5), X[:-1, :-1] + offset[0], Y[:-1, :-1] + offset[1]
+    )
     for a, b, c in [
         (grid[:-1, :-1], grid[:-1, 1:], grid[1:, 1:]),
         (grid[:-1, :-1], grid[1:, 1:], grid[1:, :-1]),
@@ -154,13 +164,16 @@ def build(config, out, progress=print):
         side = ribbon(p, z, w, "asphalt")
         for sign in (-1, 1):
             edge = sign * w / 2
+            outer = edge - (shoulder(t) if sign < 0 else 0)
+            if outer != edge:
+                m.strip("asphalt", side(edge), side(outer, -0.055))
             m.strip(
                 "concrete",
-                side(edge),
-                side(edge, -0.55 - lift * (t.get("bridge", "no") == "no")),
+                side(outer, -0.055 if outer != edge else 0),
+                side(outer, -0.55 - lift * (t.get("bridge", "no") == "no")),
             )
             if t.get("bridge", "no") != "no" or t["highway"] == "motorway":
-                rail = edge + sign * 0.65
+                rail = outer + sign * 0.65
                 # Skip rails before and after splits so vehicles can change carriageway.
                 allowed = (
                     np.ones(len(p), bool)
@@ -244,7 +257,10 @@ def build(config, out, progress=print):
     footprints = [g for k, g, t in scenery if k in ("building", "water")]
     blocked = s.STRtree(footprints)
     roadmask = s.STRtree(
-        [s.LineString(p + offset).buffer(w / 2 + 0.5) for p, w, *_ in roads]
+        [
+            s.LineString(p + offset).buffer(w / 2 + 0.75 + shoulder(t))
+            for p, w, _, _, t in roads
+        ]
     )
 
     accepted = reserve_buildings(scenery, roadmask)
@@ -369,6 +385,8 @@ def build(config, out, progress=print):
             meters=round(line.length),
             roads=len(roads),
             triangles=count,
+            vertices=m.vertices,
+            collisionTriangles=m.collision_faces,
             sectors=chunks,
             rejected=skipped,
             motorwayGradeChangeP95=round(float(np.percentile(filtered, 95)), 5)

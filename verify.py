@@ -47,6 +47,11 @@ def verify(path):
                         assert prim.material in mats and np.isfinite(prim.vertex).all()
                         assert prim.vertex_index.max() < len(prim.vertex)
                         assert np.isfinite(prim.normal).all()
+                        assert prim.normal_index.max() < len(prim.normal)
+                        assert np.isfinite(prim.texcoordset[0]).all()
+                        assert prim.texcoord_indexset[0].max() < len(
+                            prim.texcoordset[0]
+                        )
                         triangles += len(prim)
         assert (roads, sectors, triangles) == tuple(
             report[k] for k in ("roads", "sectors", "triangles")

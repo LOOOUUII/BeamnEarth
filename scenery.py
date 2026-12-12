@@ -85,3 +85,23 @@ def exit_board(m, p, w, floor, blocked, roads, offset):
         m.add("fixture", [[a, c, b], [a, e, c]])
         return True
     return False
+
+
+def terrain_sampler(lo, step, height):
+    """Match the two actual terrain triangles per cell, including their diagonal."""
+
+    def sample(points):
+        uv = (np.atleast_2d(points) - lo) / step
+        ix, iy = np.floor(uv).astype(int).T
+        ix = ix.clip(0, height.shape[1] - 2)
+        iy = iy.clip(0, height.shape[0] - 2)
+        x, y = uv.T - [ix, iy]
+        z00, z11 = height[iy, ix], height[iy + 1, ix + 1]
+        return (
+            (1 - np.maximum(x, y)) * z00
+            + np.minimum(x, y) * z11
+            + np.maximum(x - y, 0) * height[iy, ix + 1]
+            + np.maximum(y - x, 0) * height[iy + 1, ix]
+        )
+
+    return sample
