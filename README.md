@@ -1,12 +1,12 @@
 # BeamEarth
 
-[Editor öffnen](https://looouuii.github.io/BeamnEarth/) · [A1-Testkarte herunterladen](https://github.com/LOOOUUII/BeamnEarth/releases/download/map-1/BeamEarth.zip)
+[Editor öffnen](https://looouuii.github.io/BeamnEarth/) · [A1-Testkarte herunterladen](https://github.com/LOOOUUII/BeamnEarth/releases/download/map-3/BeamEarth.zip)
 
 Lokaler Open-Source-Prototyp für BeamNG.drive. Die mitgelieferte Strecke führt über die A1 bei Bremen und die Weser. Das erzeugte ZIP ist ein **experimentelles Level**. Es wurde außerhalb des Spiels geprüft. Laden, Fahren, Fahrzeugkollision, KI, Beleuchtung und Bildrate sind offen.
 
 ## GitHub Pages und iPhone
 
-Die öffentliche Version liegt in docs/. Sie verwendet die statische Region und einen gerichteten Straßengraphen für die Vorschau. Die endgültige Streckenberechnung und der Export laufen auf einem Ubuntu-Runner von GitHub Actions. Bei parallelen Fahrbahnen kann die Vorschau durch unterschiedliche Entfernungsberechnung leicht abweichen.
+Die öffentliche Version liegt in docs/. Die endgültige Streckenberechnung und der Export laufen auf einem Ubuntu-Runner von GitHub Actions. Bei parallelen Fahrbahnen kann die Vorschau durch unterschiedliche Entfernungsberechnung leicht abweichen.
 
 1. Im Browser „Neu“ antippen und Wegpunkte setzen. „Verschieben“ verhindert versehentliche Punkte. Für die erste Probe die voreingestellte A1 verwenden.
 2. „Mit GitHub generieren“ öffnet ein vorausgefülltes Issue. Nur der angemeldete persönliche Repository-Inhaber darf die Generierung auslösen. Titel und Inhalt unverändert absenden. Route und Ergebnis werden öffentlich. Für private Strecken den lokalen Editor verwenden.
@@ -45,51 +45,61 @@ python profile_route.py
 
 Zum Spieltest die erzeugte BeamEarth.zip direkt in den mods-Ordner des aktiven BeamNG-Benutzerordners legen. Immer nur eine Version aktiv lassen, da alle Exporte levels/beamearth verwenden. Im Freeroam nach BeamEarth suchen. Bei Problemen die Konsole und beamng.log auf Material-, TSStatic-, DAE- und Spawnfehler prüfen. Keine Basisspieldateien überschreiben.
 
-## Geodaten und Regionen
+## Deutschland und Routing
 
-Die Weltkarte zeigt außerhalb des lokalen Ausschnitts und bei kleinem Zoom online OSM-Standardkacheln. Sie dienen nur zur Ansicht. Die lokale Vektorkarte, das Routing und der Demoexport funktionieren nach Installation offline. Routing und Export sind auf die importierte Region beschränkt. Der gesamte Korridor muss darin liegen.
+„DE“ zeigt die Deutschlandkarte. Im Modus „Karte“ zum Start zoomen. Mit „Neu“ löschen und per Klick oder Berührung einzelne Punkte setzen. Für eine durchgehende Linie „Freihand“ wählen und mit Finger oder Maus ziehen. Ein neuer Strich ersetzt die bisherige Linie. Der Editor reduziert ihn auf maximal 32 Wegpunkte. An engen Parallelfahrbahnen besser wenige präzise Punkte in Fahrtrichtung setzen.
 
-Beispiel für die Neuberechnung des mitgelieferten Ausschnitts aus dem [Geofabrik-Download](https://download.geofabrik.de/europe/germany/bremen.html) mit West, Süd, Ost, Nord in WGS84.
+Bremen verwendet die mitgelieferte OSM-Region mit offlinefähiger Vorschau. Außerhalb werden Koordinaten zur Vorschau an den [öffentlichen OSRM-Demodienst](https://project-osrm.org/docs/v5.24.0/api/) übertragen. Die Kartenansicht lädt OSM-Kacheln. Es gibt keine Verfügbarkeitsgarantie. Für größere öffentliche Installationen sind eigene Routing- und Kacheldienste erforderlich. Der Export ermittelt die endgültige Route aus den übergebenen Punkten neu. Abweichungen zur OSRM-Vorschau sind möglich.
 
-```sh
-python prepare.py bremen-latest.osm.pbf 8.82 53.012 8.93 53.058
-```
+**Kein manueller Geodatendownload.** Der Cloud-Runner installiert osmium-tool, sucht über den [Geofabrik-Index](https://download.geofabrik.de/index-v1.json) geeignete deutsche Regionalauszüge, schneidet die Umgebung aus und kombiniert bei Bedarf mehrere PBF-Dateien. Die Extraktion arbeitet mit mindestens 1.500 m Puffer um das Rechteck der Wegpunkte. Umwege außerhalb dieses Fensters, Grenzübertritte ins Ausland und fehlende OSM-Daten können zu einem Abbruch führen. Pro Quelldatei gilt ein Limit von 6 GB. Große Regionen können die Laufzeit von 20 Minuten oder das Speicherlimit des Runners überschreiten. Lokale Downloads unter .cache werden bis zu 24 Stunden wiederverwendet. Das ZIP enthält die verwendete abgeleitete Datenbank unter source/region.gz.
 
-Für ein anderes Gebiet einen kleinen regionalen OSM-PBF-Auszug mit vollständigen Wegen und passenden Grenzen verwenden. Der Import ersetzt data/region.gz. Sicherung anlegen, Datenquellen in data/CREDITS.md und die Beispielpunkte in route.json aktualisieren, Server neu starten. Die Demo-Tests sind auf den Bremer Datensatz zugeschnitten. Große PBF-Dateien und große Regionen erhöhen RAM-Bedarf und Browserlast. Die Webansicht lädt alle örtlichen Vektoren auf einmal.
+Für lokale Exporte außerhalb der mitgelieferten Region zusätzlich das Kommando osmium aus [osmium-tool](https://osmcode.org/osmium-tool/) installieren, etwa unter Debian oder Ubuntu mit `sudo apt install osmium-tool`. Dann `python build.py hamburg.json` ausführen. Für lokale Einzelaufträge verwendet der Webserver einen separaten Python-Prozess. Der automatische Import verändert die mitgelieferte Datenbank nicht.
 
 Höhendaten stammen standardmäßig aus [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) im Terrarium-Format. Fehlende Kacheln werden bei Bedarf über HTTPS geladen und lokal gespeichert. Die Bodenauflösung der Kacheln bei Bremen beträgt rund 11,5 m pro Pixel, das Quellmodell kann gröber sein. Ein Ausgaberaster von 2 m erzeugt keine neuen Messwerte. Für höher aufgelöstes Gelände ein rechtmäßig nutzbares DGM als data/dem.tif hinterlegen, erstes Band in Metern, gültiges CRS und NoData-Wert, volle Abdeckung einschließlich Rand. Die Rasterdaten werden reprojiziert, geglättet und um die mittlere Höhe verschoben. Bei Abdeckungslücken bricht der Export ab. Für eigene DGM die erforderlichen Urheberangaben vor der Generierung in data/CREDITS.md ergänzen.
 
 ## Datenverarbeitung und Grenzen
 
 * Metrische azimutal äquidistante Projektion um die Region. Eine Spieleinheit entspricht einem Meter. Lokale Projektion mit geringer Restverzerrung, keine Vermessungsgenauigkeit. 2 bis 80 Punkte als [Länge, Breite], maximal 12 km, 50 bis 1.000 m Rand, maximal 1,4 Millionen Rasterpunkte im Begrenzungsrechteck.
-* Kürzester Weg im gerichteten Straßengraphen. Einrasten am nächsten Knoten bis 180 m. Bei langen Segmenten oder parallelen Fahrbahnen kann der falsche Knoten gewählt werden. Abbiegerelationen, alle Zutrittsregeln, Tunnel und Live-Daten fehlen.
-* Fahrbahnen als Dreiecksflächen mit maximal 4 m Achsabstand. Breiten und Spuren verwenden OSM-Tags oder Schätzwerte. Autobahnmarkierungen mit 6 m Strich und 12 m Lücke. Ausfahrten folgen vorhandenen Verbindungswegen. Die Markierungsphase beginnt je Weg neu. Knoten sind geometrisch noch nicht zu vollständig verschnittenen Kreuzungen verbunden. Überlappungen, Spalten, Geländedurchstöße und abrupte Breitenwechsel sind möglich.
-* Brücken erhalten geschätzt 6,2 m Anhebung mit glattem Übergang über 190 m entlang des Graphen. Keine gemessenen Brückenhöhen, Pfeiler oder korrekten Überhöhungen. Leitplanken entstehen an Brücken und erfassten Schutzplanken. Schildpositionen tragen einfache unbeschriftete Tafeln. Verkehrszeichen, reale Autobahnbeschilderung und vollständige StVO-Markierungen fehlen.
-* Gebäude verwenden geschlossene Umrisse und vereinfachte Höhen. Wald wird reproduzierbar besetzt. Einzelbäume folgen OSM. Der Export verwirft Gebäude und Schilder im Straßenraum sowie Bäume auf Straßen, Gebäuden und Gewässern. Er versetzt sie nicht. Unvollständige OSM-Relationen, einfache Vegetation, fehlende Fassaden und am Rand ausgelassene Objekte begrenzen den Realismus.
-* Prozedurale 512²-Farb- und Normalentexturen sowie PBR-Faktoren in Material 1.5. Keine fotogrammetrischen Assets. Terrain als statisches Mesh, kein editierbarer TerrainBlock. DecalRoad mit oneWay, autoLanes, overObjects und drivability liefert Navigationsdaten. Ob die KI ein zusammenhängendes Netz erkennt und Verkehr spawnt, ist ungeprüft.
-* 256-m-Sektoren nach Dreiecksmittelpunkten, getrennte dekorative und physische Objekte. Physische Objekte nutzen Visible Mesh Final, was teuer sein kann. Fernstufe ohne Markierungen, Bäume, Stahl und Schilder über numerische DAE-Knotennamen. Automatische Detailwahl, Frustum- und Occlusion-Culling liegen bei der Engine. LOD-Import und Wirksamkeit sind offen. Keine selbst implementierte Sichtbarkeitsberechnung im Spiel.
+* Gerichtetes Routing mit maximal 20 m Knotenabstand und 180 m Fangradius. Der Wegpreis pro Meter beträgt 0,58 auf Autobahnen, 0,77 auf Rampen, 0,9 auf Hauptstraßen und 1,2 auf Wohnstraßen. Das Längenlimit bezieht sich auf die tatsächliche Strecke. Abbiegerelationen, alle Zutrittsregeln, Tunnel und Live-Daten fehlen.
+* Gemeinsames mit 18 m Standardabweichung geglättetes Höhenfeld der Straßen, abgesenktes Gelände darunter und ein separater Standstreifen von 2,4 m rechts auf Autobahnen außerhalb von Brücken. Spuren beruhen auf OSM oder Schätzungen. Strichmarkierungen beginnen an jedem Weg neu. Bei Kreuzungen und abrupten Breitenwechseln können Lücken, Überlappungen oder steile Abschnitte bleiben.
+* Geschätzte Brückenanhebung von 6,2 m mit 190 m Übergang entlang verbundener Straßen. Leitplanken mit Pfosten werden im Umkreis von 48 m um erkannte Verzweigungen ausgespart. Ausfahrten folgen OSM-Verbindungen und erhalten bei Platz eine blaue Ausfahrttafel mit Pfeil. Erfasste sonstige Schilder sind vereinfachte Tafeln. Keine verbindlichen Durchfahrtshöhen, Fahrbahnüberhöhungen, vollständigen StVO-Zeichen oder individuellen Wegweiser.
+* Überlappende Gebäudegrundrisse werden nach Fläche priorisiert. Angrenzende Gebäude dürfen eine Wand teilen. Waldflächen werden reproduzierbar mit Laub- und Nadelbäumen besetzt. Die Prüfung hält Kronen mit 2,6 m Abstand von gepufferten Straßen, Gebäuden und Gewässern fern. Die Bodenhöhe folgt den exportierten Geländedreiecken. Unvollständige OSM-Relationen, Modellgrenzen und Brücken erfordern weiterhin eine Sichtkontrolle. Keine Garantie gegen sämtliche schwebenden oder überlappenden Objekte.
+* Prozedurale Material-1.5-Texturen mit mehreren Detailgrößen, Normalen- und Rauheitskarten für strukturierte Oberflächen. Asphalt und Gras nutzen 1024², kleinere Materialien meist 256². Die Vegetation ist stilisiert. Gelände als statisches Mesh, kein editierbarer TerrainBlock. DecalRoad liefert Navigationsdaten. Ob KI-Verkehr zuverlässig spawnt und alle Knoten befährt, ist im Spiel zu prüfen.
+* 256-m-Sektoren, indizierte Vertices und geglättete Normalen. Dekoration wie Bäume, Markierungen, Schilder und Pfosten wird ohne Kollision exportiert. Verkehrssichere Barrieren sind ungeprüft. Fahrbahn, Gebäude, Geländeflächen und Leitplanken verwenden Visible Mesh Final. Das ist teurer als eigene niedrig aufgelöste Kollisionsnetze. Numerische DAE-Detailstufen 240 und 2 sind bildschirmgrößenabhängig. Nur Dekoration wird früh ausgeblendet. Tatsächlicher LOD-Wechsel, Sichtweite, Frustum- und Occlusion-Culling, Kollision, Beleuchtung und Performance benötigen einen BeamNG-Test.
 
-## Performance und Streaming
+## Performance und Langstrecken
 
-Messung für die mitgelieferte A1 mit 500 m Rand und 4 m Raster. 2.930 m, 366 Straßenabschnitte, 600.819 Dreiecke, 140 TSStatic-Objekte, 29 verworfene Platzierungen. Das Feld sectors im Bericht zählt Mesh-Objekte einschließlich getrennter Dekoration.
+Lokaler Referenzlauf A1, 2.930 m, 500 m Rand je Seite, 4 m Raster. 366 Straßenabschnitte, 718.477 Dreiecke, 619.021 indizierte Vertices, 574.008 Dreiecke in kollidierenden Objekten, 144 TSStatic-Objekte, 2.221 Bäume, 619 Gebäude, fünf Ausfahrttafeln und 222 verworfene Platzierungen. Der Bericht in report.json enthält auch das 95. Perzentil der absoluten Steigungsänderung zwischen benachbarten Autobahnsegmenten innerhalb eines Wegs. Das misst keine Fahrqualität. Der [Cloud-Lauf](https://github.com/LOOOUUII/BeamnEarth/actions/runs/48982545223) lieferte 718.473 Dreiecke und 619.010 Vertices. Die kleine Abweichung zum lokalen Ergebnis ist nicht abschließend geklärt.
 
-profile_route.py tastet die Route alle 25 m ab und prüft einen Kreis um jeden Sektormittelpunkt inklusive halber Zellendiagonale. Große Geometrien können Zellgrenzen überragen. Die XML-Größe beschreibt unkomprimierte Dateien, keinen Grafikspeicher.
+profile_route.py untersucht alle 25 m eine hypothetische Ladezone um das Fahrzeug. Der Radius enthält einen Zuschlag von einer halben Zellendiagonale. Große Geometrien können Zellgrenzen überragen. Die unkomprimierte COLLADA-Größe ist keine VRAM-Messung.
 
 | Radius | Max. Objekte | XML MiB | Max. neue Objekte je 25 m |
 |---|---:|---:|---:|
-| 500 m | 45 | 37,85 | 4 |
-| 1.000 m | 85 | 65,70 | 4 |
-| 1.500 m | 125 | 95,23 | 6 |
+| 500 m | 47 | 19,23 | 4 |
+| 1.000 m | 89 | 30,41 | 4 |
+| 1.500 m | 129 | 43,07 | 6 |
 
-Der Export lädt statisch. Vor dynamischem Nachladen müssen DAE-Kompilierung, kollisionsfreie Übergänge, KI-Netz und Ladezeiten im Spiel untersucht werden. Bei 130 km/h bleiben für 25 m rund 0,69 s. Ein künftiger Lader müsste vorausladen und ausgeschiedene Sektoren verzögert freigeben.
+`python long_routes.py` untersucht einen von OSRM gerouteten A9-Abschnitt nördlich von München mit 500 m Rand und 4 m Raster. Geometrie © OpenStreetMap-Mitwirkende. Die folgenden Werte sind Flächenberechnungen ohne Level-Export.
+
+| Strecke | Zellen im Rechteck | Geländedreiecke im Korridor ca. | Größtes 2-km-Teilstück in Zellen |
+|---|---:|---:|---:|
+| 20 km | 6.565.335 | 2.598.006 | 318.357 |
+| 35 km | 13.825.310 | 4.472.935 | 318.357 |
+| 50 km | 32.589.956 | 6.347.865 | 363.564 |
+
+Die Rechtecke überschreiten die Grenze von 1,4 Millionen Rasterpunkten. Ein gestückelter Aufbau wäre bei 2-km-Abschnitten für diesen Testfall rechnerisch möglich. Nahtlose Höhenübergänge, Objektzuordnung, KI-Netz und rechtzeitiges Nachladen bei hoher Geschwindigkeit sind offen. Der aktuelle Export lädt statisch und ist auf 12 km begrenzt.
 
 Zielsystem Ryzen 5 5500, RX 6500 XT, 16 GB RAM, 1080p. Für den Benchmark die Strecke nach Aufwärmen dreimal ohne und mit acht KI-Fahrzeugen abfahren. Framezeiten, 1%-Low, RAM und VRAM protokollieren. 60 FPS entsprechen 16,67 ms pro Bild. Es liegen keine Messwerte auf der Zielhardware vor.
 
 ## Tests und Automatisierung
 
+Die Regionssuche wurde mit Koordinaten aller 16 Landeshauptstädte geprüft. Das ist ein Test der Datenquellenauswahl. Vollständige Exporte wurden für Bremen und [Hamburg](https://github.com/LOOOUUII/BeamnEarth/actions/runs/48982301893) geprüft. Der Hamburger Test lief vor der abschließenden Vertex-Optimierung. Die Live-Seite lässt sich mit `SITE=https://looouuii.github.io/BeamnEarth/ ONLINE=1 python test_draw.py` mit Playwright in Chromium und WebKit prüfen. Dazu muss Playwright WebKit installiert sein. Emulation ersetzt weder ein physisches iPhone noch einen BeamNG-Test.
+
+
 ```sh
 python -m pip install -r requirements-dev.txt
-python test_core.py
+python -m unittest test_core test_improvements
+python check_regions.py
 python test_mcp.py
 # Zusätzlich bei laufendem Editor mit Chromium unter /usr/bin/chromium
 python test_ui.py
