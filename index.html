@@ -46,6 +46,11 @@ section.tracking>p,section.tracking>hr,section.tracking>input,section.tracking>.
  .leaflet-control-attribution{font-size:10px!important}
 }
 @media(max-height:550px){section{max-height:50dvh;overflow:auto}#search{top:4px}nav{top:56px}}
+#hq{width:21px;height:21px;margin:0 6px 0 0;vertical-align:middle}
+#quality{margin-top:8px}#quality label{font-size:13px}
+#see{font-size:13px;font-weight:600;color:#145dcc;text-decoration:none;padding:10px 0;display:block}
+.tracking #quality,.tracking #see{display:none}
+@media(max-width:680px){section.ready #see{display:none}section.ready .settings{margin-top:6px}section.ready{max-height:49dvh}section.ready .row:has(#germany) button{padding:4px 8px;min-height:32px}section.ready #note{margin:2px 0}}
 </style>
 <div id="map"></div>
 <form id="search" role="search"><input id="query" type="search" autocomplete="off" placeholder="Ort oder PLZ suchen · z. B. Michendorf" aria-label="Ort oder Postleitzahl"><div id="results"></div></form>
@@ -54,10 +59,12 @@ section.tracking>p,section.tracking>hr,section.tracking>input,section.tracking>.
 <section><div class="row"><small>BEAMEARTH · DE</small><output id="km"></output></div><h1>Deine Strecke</h1>
 <small id="note" role="status"></small><p id="tip">Ort suchen, zur Straße zoomen und in Fahrtrichtung zeichnen. Bis 12 km · Vorschau über OSRM.</p>
 <div class="row"><button id="germany">Deutschland</button><button id="fit">Route</button><button id="demo">Demo A1</button></div><hr>
+<a id="see" href="view/">A10 Michendorf in 3D ansehen ↗</a>
 <div class="settings"><div class="row"><label for="margin">Umgebung je Seite</label><output id="width"></output></div>
 <input type="range" min="50" max="1000" step="50" id="margin" value="500">
-<div class="row"><label for="grid">Geländeraster</label><select id="grid"><option value="2">2 m</option><option value="4" selected>4 m</option><option value="8">8 m</option></select></div></div>
+<div class="row"><label for="grid">Geländeraster</label><select id="grid"><option value="2">2 m</option><option value="4" selected>4 m</option><option value="8">8 m</option></select></div>
+<div class="row" id="quality"><label><input id="hq" type="checkbox"> HQ · Brandenburg</label><small>DGM1 · LoD2 · DOP20</small></div></div>
 <button class="primary" id="export" disabled>ZIP generieren ↓</button><progress hidden max="100"></progress>
 <div class="row"><a class="save" id="config" download="route.json">Route speichern</a><a class="save" hidden id="zip" download="BeamEarth.zip">ZIP laden ↓</a></div>
 </section><div id="place"></div>
-<script src="leaflet.js"></script><script src="cloud.js?v=3"></script><script src="app.js?v=3"></script></html>
+<script src="leaflet.js"></script><script src="cloud.js?v=4"></script><script src="app.js?v=4"></script></html>
