@@ -4,9 +4,11 @@ function pathfind(nodes,points){
  const ids=points.map(([x,y])=>{
   let best=180,index=-1
   const scale=111320*Math.cos(y*Math.PI/180)
-  nodes.forEach(([a,b],i)=>{
+  nodes.forEach(([a,b,edges],i)=>{
    const d=Math.hypot((x-a)*scale,(y-b)*111300)
-   if(d<best){best=d;index=i}
+   if(d>180)return
+   const score=d+16*Math.min(...edges.map(e=>e[1]/e[2]),1.8)
+   if(index<0||score<best){best=score;index=i}
   })
   if(index<0)throw Error('Keine Straße im Umkreis von 180 m.')
   return index
@@ -27,7 +29,7 @@ function pathfind(nodes,points){
    }
   }
   if(!Number.isFinite(dist[end]))throw Error('Keine befahrbare Verbindung.')
-  meters+=dist[end]
+  for(let v=end;v!==start;v=prev[v])meters+=nodes[prev[v]][2].find(e=>e[0]===v)[2]
   if(meters>12000)throw Error('Maximal 12 km.')
   const part=[]
   for(let v=end;v!==start;v=prev[v])part.push(v)

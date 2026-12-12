@@ -1,5 +1,5 @@
 const $=id=>document.getElementById(id), rev=([x,y])=>[y,x]
-const map=L.map('map',{zoomControl:false,preferCanvas:true}).setView([53.032,8.87],14)
+const map=L.map('map',{maxZoom:19,zoomControl:false,preferCanvas:true}).setView([53.032,8.87],14)
 L.control.zoom({position:'topright'}).addTo(map)
 map.attributionControl.setPrefix(false).addAttribution('© <a href="https://openstreetmap.org/copyright">OpenStreetMap</a> contributors')
 const tiles=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19})
@@ -26,6 +26,22 @@ function fit(){
  const mobile=innerWidth<=680
  map.fitBounds(line.getBounds(),{paddingTopLeft:mobile?[35,150]:[390,125],paddingBottomRight:mobile?[35,360]:[90,95],maxZoom:16,animate:false})
 }
+let nextRequest=0
+async function remoteRoute(version){
+ if(points.some(([x,y])=>x<5.8||x>15.1||y<47.2||y>55.1))throw Error('Bitte innerhalb Deutschlands zeichnen.')
+ if(points.length>80)throw Error('Maximal 80 Punkte.')
+ note('Straßenverlauf wird berechnet …')
+ await new Promise(resolve=>setTimeout(resolve,Math.max(300,nextRequest-Date.now())))
+ if(version!==revision)throw Error('Neue Route')
+ nextRequest=Date.now()+1100
+ const coords=points.map(p=>p.map(x=>x.toFixed(7)).join(',')).join(';')
+ const response=await fetch('https://router.project-osrm.org/route/v1/driving/'+coords+'?geometries=geojson&overview=full&radiuses='+points.map(()=>180).join(';'))
+ const data=await response.json()
+ if(!data.routes?.length)throw Error('Keine Vorschau verfügbar. Punkte oder Dienst prüfen.')
+ const r=data.routes[0]
+ if(r.distance>12000)throw Error('Maximal 12 km. Bitte kürzer zeichnen.')
+ return {path:r.geometry.coordinates,meters:r.distance}
+}
 async function update(center=false){
  const version=++revision
  group.clearLayers();line=band=null
@@ -35,20 +51,56 @@ async function update(center=false){
  refresh()
  if(points.length<2)return note(points.length?'Ziel antippen':'Startpunkt antippen')
  try{
- const r=await api('/route',settings())
+ if(points.length>80)throw Error('Maximal 80 Punkte.')
+ const outside=points.some(p=>!region.contains(rev(p)))
+ const r=outside?await remoteRoute(version):await api('/route',settings())
  if(version!==revision)return
  const path=r.path.map(rev)
  const stroke=(color,weight,opacity=1)=>L.polyline(path,{color,weight,opacity,interactive:false}).addTo(group)
  band=stroke('#2979ff',1,.15)
  stroke('white',10);line=stroke('#1262ee',6)
  $('km').textContent=(r.meters/1000).toFixed(2).replace('.',',')+' km'
- note('Straßennetz lokal · '+points.length+' Wegpunkte')
+ note((outside?'OSRM-Vorschau · Import beim Export':'Autobahn bevorzugt')+' · '+points.length+' Punkte')
  if(center)fit()
  refresh()
  }catch(e){if(version===revision)note(e.message)}
 }
-function mode(draw){
- $('draw').classList.toggle('active',draw);$('pan').classList.toggle('active',!draw)
+let free=false,stroke=null
+$('germany').onclick=()=>{mode(false);map.setView([51.1,10.4],6);note('Deutschland · Zur gewünschten Straße zoomen, dann zeichnen.')}
+$('free').onclick=()=>mode(true,true)
+const canvas=map.getContainer()
+function sample(e){return map.mouseEventToLatLng(e)}
+canvas.addEventListener('pointerdown',e=>{
+ if(!free||busy||!e.isPrimary||e.button!==0||e.target.closest('.leaflet-control'))return
+ canvas.setPointerCapture(e.pointerId)
+ stroke=L.polyline([sample(e)],{color:'#1262ee',dashArray:'6 5',weight:5}).addTo(map)
+})
+canvas.addEventListener('pointermove',e=>{
+ if(!stroke||!e.isPrimary)return
+ const p=sample(e)
+ if(stroke.getLatLngs().at(-1).distanceTo(p)>12)stroke.addLatLng(p)
+})
+canvas.addEventListener('pointercancel',()=>{stroke?.remove();stroke=null})
+canvas.addEventListener('pointerup',e=>{
+ if(!stroke||!e.isPrimary)return
+ stroke.addLatLng(sample(e))
+ const raw=stroke.getLatLngs()
+ stroke.remove();stroke=null
+ if(raw.length<3)return
+ let tolerance=22,kept
+ do{
+ kept=L.LineUtil.simplify(raw.map(p=>L.CRS.EPSG3857.project(p)),tolerance)
+ tolerance*=1.5
+ }while(kept.length>32)
+ points=kept.map(p=>{const a=L.CRS.EPSG3857.unproject(p);return [a.lng,a.lat]})
+ update()
+})
+function mode(draw,hand=false){
+ free=hand
+ $('free').classList.toggle('active',free)
+ if(free){map.dragging.disable();map.touchZoom.disable();canvas.style.touchAction='none'}
+ else{map.dragging.enable();map.touchZoom.enable();canvas.style.touchAction=''}
+ $('draw').classList.toggle('active',draw&&!free);$('pan').classList.toggle('active',!draw)
  map.getContainer().style.cursor=draw?'crosshair':'grab'
 }
 $('draw').onclick=()=>mode(true);$('pan').onclick=()=>mode(false)
@@ -86,7 +138,7 @@ $('export').onclick=async()=>{
  }
  }catch(e){note(e.message)}finally{disable(false);bar.hidden=true}
 }
-$('demo').onclick=async()=>{points=(await api('/demo')).points.slice();return update(true)}
+$('demo').onclick=async()=>{mode(true);points=(await api('/demo')).points.slice();return update(true)}
 async function init(){
  const [[w,s,e,n],features]=await api('/region')
  region=L.latLngBounds([s,w],[n,e])

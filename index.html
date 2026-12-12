@@ -20,13 +20,14 @@ hr{border:none;border-top:1px solid #e4e6ec;margin:18px 0}
 @media(max-width:680px){header{left:10px;top:10px;padding:8px;font-size:16px}header small,#place{display:none}nav{top:65px;left:10px;right:auto}nav button{padding:9px}section{left:10px;bottom:20px;width:calc(100% - 20px);padding:14px}h1{font-size:20px}p,hr{margin:6px 0}input{margin:8px 0}.primary{margin:8px 0;padding:11px}.leaflet-top{top:55px}.leaflet-right{right:0}#note{margin-top:5px}}
 @media(max-width:680px){section{bottom:max(18px,env(safe-area-inset-bottom));max-height:49dvh;overflow:auto}nav{top:calc(58px + env(safe-area-inset-top))}header{top:calc(8px + env(safe-area-inset-top))}button,select,a.save{min-height:44px}input{height:24px}select{font-size:16px}}
 section.tracking>p,section.tracking>hr,section.tracking>input,section.tracking>.row:not(:first-child),section.tracking>#export{display:none}section.tracking progress{margin:12px 0}section.tracking button{margin-top:12px}@media(max-width:680px){section>p{font-size:12px;margin:4px 0}section{padding:10px 14px}section hr{margin:4px 0}section input{margin:2px 0}.primary{margin:4px 0}section>h1{margin:2px 0}}
+@media(max-width:680px){nav{gap:2px;max-width:calc(100vw - 12px);left:6px;padding:3px}nav button{font-size:13px;padding:6px}.leaflet-top{top:116px}#place{display:none}section .row button{padding:7px}}#germany{color:var(--blue)}
 </style>
 <div id="map"></div>
 <header><svg width="32" height="32" viewBox="0 0 32 32"><rect width="32" height="32" rx="10" fill="#1262ee"/><path d="M5 22L13 9L18 17L22 11L28 22M10 24L16 19" fill="none" stroke="white" stroke-width="2.6" stroke-linejoin="round"/></svg>BeamEarth <small>Streckeneditor</small></header>
-<nav><button id="draw" class="active">✎ Zeichnen</button><button id="pan">Verschieben</button><button id="undo" title="Letzten Punkt entfernen">↶</button><button id="clear">Neu</button></nav>
+<nav><button id="draw" class="active">✎ Zeichnen</button><button id="free">Freihand</button><button id="pan">Karte</button><button id="undo" title="Letzten Punkt entfernen">↶</button><button id="clear">Neu</button></nav>
 <section><div class="row"><small>BEAMNG.DRIVE</small><output id="km"></output></div><h1>Deine Strecke</h1>
-<p>Tippe auf die Karte. Die Route folgt automatisch dem Straßennetz.</p>
-<div class="row"><button id="fit">Route zeigen</button><button id="demo">Beispiel A1</button></div><hr>
+<p>Deutschland · Bis 12 km. Außerhalb Bremens gehen Wegpunkte zur Vorschau an OSRM.</p>
+<div class="row"><button id="germany">DE</button><button id="fit">Route zeigen</button><button id="demo">Beispiel A1</button></div><hr>
 <div class="row"><label for="margin">Umgebung je Seite</label><output id="width"></output></div>
 <input type="range" min="50" max="1000" step="50" id="margin" value="500">
 <div class="row"><label for="grid">Geländeraster</label><select id="grid"><option value="2">2 m</option><option value="4" selected>4 m</option><option value="8">8 m</option></select></div>
