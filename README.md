@@ -1,5 +1,7 @@
 # BeamEarth
 
+[Editor öffnen](https://looouuii.github.io/BeamnEarth/) · [A1-Testkarte herunterladen](https://github.com/LOOOUUII/BeamnEarth/releases/download/map-1/BeamEarth.zip)
+
 Lokaler Open-Source-Prototyp für BeamNG.drive. Die mitgelieferte Strecke führt über die A1 bei Bremen und die Weser. Das erzeugte ZIP ist ein **experimentelles Level**. Es wurde außerhalb des Spiels geprüft. Laden, Fahren, Fahrzeugkollision, KI, Beleuchtung und Bildrate sind offen.
 
 ## GitHub Pages und iPhone
@@ -15,7 +17,7 @@ Die Anmeldung erfolgt ausschließlich auf github.com. Es gibt keinen Browserzugr
 
 ### Veröffentlichung und Tests
 
-Für ein öffentliches persönliches Repository mit Issues und aktivierten Actions die Dateien nach main übernehmen. In Settings → Pages „Deploy from a branch“ mit main und /docs wählen. Jeder Push mit Änderungen unter docs/ aktualisiert die Website. Alternativ richtet ./deploy.sh OWNER/REPO bei bestehender Git-Historie und passender gh-Anmeldung den Branch und Pages ein. Das Skript überschreibt keine fremde Historie. Nach Änderungen in web/ oder data/ die statische Ausgabe mit python pages.py OWNER/REPO aktualisieren und docs/ mit einchecken.
+Die Live-Website wird aus dem Stamm von gh-pages veröffentlicht. Nach Änderungen in web/ oder data/ die statische Ausgabe mit python pages.py LOOOUUII/BeamnEarth aktualisieren und docs/ auf main mit einchecken. Danach ./deploy.sh LOOOUUII/BeamnEarth ausführen. Das Skript aktualisiert main und überträgt den Inhalt von docs/ auf gh-pages. Ein Push nur nach main aktualisiert die Website nicht. Falls die automatische Aktivierung ausbleibt, in Settings → Pages „Deploy from a branch“ mit gh-pages und / (root) wählen.
 
 Zum lokalen Test python -m http.server 8111 -b 127.0.0.1 starten und http://127.0.0.1:8111/docs/ öffnen. python test_pages.py prüft die Touch-Oberfläche mit Chromium. WEBKIT=1 python test_pages.py nutzt Playwright WebKit. Die Tests simulieren GitHub-Antworten und erzeugen keine öffentlichen Issues. Die öffentlichen Endpunkte sind für einzelne Aufträge gedacht. Bei vielen Statusabfragen kann GitHub die anonyme API drosseln.
 
@@ -103,7 +105,7 @@ python mcp_check.py beamng-mcp serve --transport stdio
 
 Der Client prüft die Tool-Liste und ruft native_status sowie native_inspect auf. Er protokolliert die Antworten. Er startet keine Fahrt und bestätigt keine Spielkompatibilität.
 
-Für GitHub Actions den Projektinhalt einschließlich .github im Stamm eines eigenen Repositorys ablegen. Unter Actions → BeamEarth → Run workflow optional den Inhalt der gespeicherten route.json einfügen. Das Artefakt enthält die geprüfte Mod-ZIP. Der Workflow ist lokal als YAML geprüft und wurde nicht auf GitHub ausgeführt. Standard-Runner öffentlicher Repositorys sind nach den [GitHub-Abrechnungsregeln](https://docs.github.com/en/billing/concepts/product-billing/github-actions) kostenfrei. Für private Repositorys gelten Kontingente. Keine privaten Strecken in öffentlichen Workflows verwenden.
+Für GitHub Actions den Projektinhalt einschließlich .github im Stamm eines eigenen Repositorys ablegen. Unter Actions → BeamEarth → Run workflow optional den Inhalt der gespeicherten route.json einfügen. Das Artefakt enthält die geprüfte Mod-ZIP. Der manuelle Workflow ist lokal als YAML geprüft. Der Issue-Workflow wurde in [Lauf 48980948785](https://github.com/LOOOUUII/BeamnEarth/actions/runs/48980948785) erfolgreich mit der A1 getestet. Standard-Runner öffentlicher Repositorys sind nach den [GitHub-Abrechnungsregeln](https://docs.github.com/en/billing/concepts/product-billing/github-actions) kostenfrei. Für private Repositorys gelten Kontingente. Keine privaten Strecken in öffentlichen Workflows verwenden.
 
 ## Technische Quellen und Lizenzen
 

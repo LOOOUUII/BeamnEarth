@@ -9,10 +9,4 @@ python pages.py "$repo"
 git add docs
 git diff --cached --quiet || git commit -m 'Configure GitHub Pages repository'
 git push "https://github.com/$repo.git" HEAD:refs/heads/main
-if gh api "repos/$repo/pages" --silent 2>/dev/null; then
- method=PUT
-else
- method=POST
-fi
-printf '%s' '{"build_type":"legacy","source":{"branch":"main","path":"/docs"}}' | gh api "repos/$repo/pages" -X "$method" --input - --silent
-gh api "repos/$repo/pages" --jq .html_url
+python -c 'from publish import publish_site; import sys; publish_site(sys.argv[1])' "https://github.com/$repo.git"
