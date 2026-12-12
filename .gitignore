@@ -4,3 +4,5 @@ __pycache__/
 *.pbf
 data/dem.tif
 .ruff_cache/
+.cache/
+data/[0-9]*.png

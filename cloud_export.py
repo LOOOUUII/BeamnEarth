@@ -59,6 +59,10 @@ def export(event, repo):
         )
 
     status(3)
+    from germany import activate
+
+    activate(data)
+    status(8)
     from build import build
     from verify import verify
 

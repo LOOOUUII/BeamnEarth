@@ -4,8 +4,14 @@ import numpy as np, shapely as s
 from scipy.interpolate import RegularGridInterpolator
 from scipy.ndimage import gaussian_filter
 from scipy.spatial import cKDTree
+
+if __name__ == "__main__":
+    from germany import activate
+
+    activate(json.load(open(sys.argv[1] if len(sys.argv) > 1 else "route.json")))
 from roads import route, index, objects, elevation, directed, num, bounds, ll
 from mesh import Mesh, materials
+from scenery import plant, reserve_buildings, post, exit_board
 
 
 def build(config, out, progress=print):
@@ -34,7 +40,11 @@ def build(config, out, progress=print):
             (X[0], Y[:, 0]), Z.T.copy(), bounds_error=False, fill_value=None
         )
 
+    # A single smooth height field avoids steps at shared nodes.
+    raw = Z.copy()
+    Z[:] = gaussian_filter(raw, max(1.0, 18 / step))
     dem = ground()
+    Z[:] = raw
     m = Mesh()
     items = []
     roads = []
@@ -44,7 +54,13 @@ def build(config, out, progress=print):
     for i in index.query(corridor, predicate="intersects"):
         k, g, t = objects[i]
         if k != "road":
-            if corridor.covers(g):
+            if k in ("wood", "water", "rail"):
+                scenery.extend(
+                    (k, v, t)
+                    for v in s.get_parts(g.intersection(corridor))
+                    if (v.length > 1 if k == "rail" else v.area > 1)
+                )
+            elif corridor.covers(g):
                 scenery.append((k, g, t))
             continue
         for seg in s.get_parts(g.intersection(corridor)):
@@ -95,7 +111,8 @@ def build(config, out, progress=print):
     d, j = near.query(np.stack([X, Y], 2))
     # Lower terrain beneath the ribbon and feather its shoulders.
     depth = np.clip((samples[j, 2] + step + 2 - d) / (step + 1), 0, 1)
-    Z -= depth * 0.28
+    target = dem(samples[j, :2]) - 0.27
+    Z += depth * (target - Z)
     floor = ground()
     grid = np.stack([X, Y, Z], 2)
     mask = s.contains_xy(corridor, X[:-1, :-1] + offset[0], Y[:-1, :-1] + offset[1])
@@ -122,9 +139,18 @@ def build(config, out, progress=print):
         m.strip(key, side(width / 2), side(-width / 2))
         return side
 
+    junctions = [point for point, dirs in tangents.items() if len(dirs) > 2]
+    junction_tree = cKDTree(junctions) if junctions else None
+    rail_count = 0
+    filtered = []
     for i, (p, w, n, one, t) in enumerate(roads):
         lift = clearance(p)
         z = dem(p) + 0.08 + lift
+        if t["highway"] == "motorway" and len(p) > 2:
+            lengths = np.linalg.norm(np.diff(p, axis=0), axis=1)
+            filtered.extend(
+                abs(np.diff(np.diff(z) / np.maximum(lengths, 0.001))).tolist()
+            )
         side = ribbon(p, z, w, "asphalt")
         for sign in (-1, 1):
             edge = sign * w / 2
@@ -133,15 +159,49 @@ def build(config, out, progress=print):
                 side(edge),
                 side(edge, -0.55 - lift * (t.get("bridge", "no") == "no")),
             )
+            if t.get("bridge", "no") != "no" or t["highway"] == "motorway":
+                rail = edge + sign * 0.65
+                # Skip rails before and after splits so vehicles can change carriageway.
+                allowed = (
+                    np.ones(len(p), bool)
+                    if junction_tree is None
+                    else junction_tree.query(p)[0] > 48
+                )
+                for run in np.split(
+                    np.flatnonzero(allowed),
+                    np.where(np.diff(np.flatnonzero(allowed)) != 1)[0] + 1,
+                ):
+                    if len(run) < 2:
+                        continue
+                    rail_count += 1
+                    for a, b in [(0.48, 0.62), (0.62, 0.79)]:
+                        bottom = side(rail, a)[run]
+                        top = side(rail + 0.09 * sign, b)[run]
+                        m.strip("steel", bottom, top)
+                        m.strip("steel", top, bottom)
+                    for q in side(rail)[run[::2]]:
+                        bottom = (
+                            q[2] - 0.45
+                            if t.get("bridge", "no") != "no"
+                            else min(q[2] - 0.35, floor(q[:2])[0] - 0.2)
+                        )
+                        post(
+                            m,
+                            "fixture",
+                            np.array([*q[:2], bottom]),
+                            q[2] + 0.79 - bottom,
+                            0.075,
+                            4,
+                        )
             if t.get("bridge", "no") != "no":
-                rail = edge + sign * 0.16
-                m.strip("steel", side(rail, 0.52), side(rail, 0.86))
-                m.strip("steel", side(rail, 0.86), side(rail, 0.52))
-                m.strip("steel", side(rail - 0.09, 0.86), side(rail + 0.09, 0.86))
-                for j in range(0, len(p) - 1, 2):
-                    a = side(rail - 0.05)[j : j + 2].copy()
-                    a[1] = a[0] + (a[1] - a[0]) * 0.05
-                    m.strip("steel", a, a + [0, 0, 0.7])
+                m.strip(
+                    "concrete",
+                    side(max(edge + sign * 0.9, edge)),
+                    side(min(edge + sign * 0.9, edge)),
+                )
+                m.strip(
+                    "concrete", side(edge + sign * 0.9), side(edge + sign * 0.9, -0.6)
+                )
             if t["highway"] not in ("residential", "service", "living_street"):
                 m.strip(
                     "paint",
@@ -187,20 +247,32 @@ def build(config, out, progress=print):
         [s.LineString(p + offset).buffer(w / 2 + 0.5) for p, w, *_ in roads]
     )
 
+    accepted = reserve_buildings(scenery, roadmask)
+    inner = corridor.buffer(-3)
+    s.prepare(inner)
+    trees = 0
+    signs = 0
+    mainline = {
+        tuple(q)
+        for points, _, _, _, tags in roads
+        if tags["highway"] == "motorway"
+        for q in points
+    }
+    for p, w, n, one, t in roads:
+        if t["highway"] == "motorway_link" and len(p) > 5 and tuple(p[0]) in mainline:
+            signs += int(exit_board(m, p, w, floor, blocked, roadmask, offset))
+
     def tree(pt):
-        nonlocal skipped
-        if len(blocked.query(pt, predicate="intersects")) or len(
-            roadmask.query(pt, predicate="intersects")
-        ):
+        nonlocal skipped, trees
+        if any(
+            len(idx.query(pt, predicate="dwithin", distance=2.6))
+            for idx in (roadmask, blocked)
+        ) or not inner.contains(pt):
             skipped += 1
             return
         p = np.array(pt.coords[0]) - offset
-        h = floor(p)[0]
-        a = np.arange(7) * math.pi / 3
-        ring = np.column_stack(
-            [np.cos(a) * 2 + p[0], np.sin(a) * 2 + p[1], np.full(7, h - 0.3)]
-        )
-        m.strip("pine", ring, np.tile([*p, h + rng.uniform(6, 13)], (7, 1)))
+        plant(m, p, floor(p)[0], rng)
+        trees += 1
 
     for k, g, t in scenery:
         if k == "tree":
@@ -214,12 +286,14 @@ def build(config, out, progress=print):
                     tree(s.Point(pt))
         elif k == "rail":
             p = np.array(g.segmentize(4).coords) - offset
-            side = ribbon(p, dem(p) + 0.85, 0.16, "steel")
+            side = ribbon(p, floor(p) + 0.85, 0.16, "steel")
+            for q in p[::2]:
+                post(m, "fixture", np.array([*q, floor(q)[0] - 0.35]), 1.2)
             for a in [-0.08, 0.08]:
                 m.strip("steel", side(a), side(a, -0.32))
         elif k == "sign":
             x, y = np.array(g.coords[0]) - offset
-            h = dem([x, y])[0]
+            h = floor([x, y])[0] - 0.25
             if len(roadmask.query(g, predicate="intersects")):
                 skipped += 1
                 continue
@@ -229,7 +303,7 @@ def build(config, out, progress=print):
                 m.strip(key, a, b)
                 m.strip(key, b, a)
         elif k in ("building", "water"):
-            if k == "building" and len(roadmask.query(g, predicate="intersects")):
+            if k == "building" and id(g) not in accepted:
                 skipped += 1
                 continue
             for poly in s.get_parts(g):
@@ -297,12 +371,24 @@ def build(config, out, progress=print):
             triangles=count,
             sectors=chunks,
             rejected=skipped,
+            motorwayGradeChangeP95=round(float(np.percentile(filtered, 95)), 5)
+            if filtered
+            else None,
+            trees=trees,
+            buildings=len(accepted),
+            exitBoards=signs,
+            guardrails=rail_count,
         )
         for fn, obj in [("info", info), ("report", stats), ("route", config)]:
             z.writestr(prefix + fn + ".json", json.dumps(obj, allow_nan=False))
         z.writestr(
             prefix + "main/items.level.json",
             "".join(json.dumps(o, allow_nan=False) + "\n" for o in items),
+        )
+        import os
+
+        z.write(
+            os.environ.get("BE_REGION", "data/region.gz"), prefix + "source/region.gz"
         )
         z.write("data/CREDITS.md", prefix + "CREDITS.md")
         z.write("data/terrain.md", prefix + "terrain.md")

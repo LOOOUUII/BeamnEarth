@@ -4,7 +4,7 @@ import osmium, sys, gzip, json
 from shapely.geometry import box, LineString
 
 
-def prepare(path, bounds):
+def prepare(path, bounds, output="data/region.gz"):
     region = box(*bounds)
     features = []
     for o in osmium.FileProcessor(path).with_locations():
@@ -57,12 +57,12 @@ def prepare(path, bounds):
                 p,
                 {
                     a: t[a]
-                    for a in "highway name ref lanes width oneway bridge height building:levels junction maxspeed".split()
+                    for a in "highway name ref lanes width oneway bridge height building:levels junction maxspeed destination destination:ref".split()
                     if a in t
                 },
             ]
         )
-    with gzip.open("data/region.gz", "wt") as f:
+    with gzip.open(output, "wt") as f:
         json.dump([bounds, features], f)
 
 

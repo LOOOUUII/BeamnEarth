@@ -33,7 +33,10 @@ def publish(repo):
         [
             round(a, 7),
             round(b, 7),
-            [[ids[v], round(t["weight"], 4)] for v, t in graph[u].items()],
+            [
+                [ids[v], round(t["weight"], 4), round(t["meters"], 4)]
+                for v, t in graph[u].items()
+            ],
         ]
         for u, (a, b) in zip(graph, zip(*ll(*zip(*graph))))
     ]

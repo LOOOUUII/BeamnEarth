@@ -18,6 +18,7 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
+      - run: sudo apt-get update -qq && sudo apt-get install -y osmium-tool
       - run: python -m pip install -r requirements.txt
       - run: python test_core.py
       - name: Export
@@ -27,7 +28,7 @@ jobs:
           if [ -n "$REQUEST" ]; then printf '%s' "$REQUEST" > route.json; fi
           python build.py
           python verify.py
-          python profile_route.py
+          BE_REGION="$(python germany.py route.json)" python profile_route.py
       - uses: actions/upload-artifact@v4
         with:
           name: BeamEarth

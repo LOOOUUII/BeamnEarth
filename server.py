@@ -2,7 +2,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json, threading, uuid, tempfile
 from pathlib import Path
 from roads import route, ll, features, bounds
-from build import build
+import sys, subprocess
 
 lock = threading.Lock()
 tmp = tempfile.TemporaryDirectory()
@@ -57,8 +57,8 @@ class Handler(BaseHTTPRequestHandler):
             if not 0 < size <= 16384:
                 raise ValueError("Datei zu groß")
             data = json.loads(self.rfile.read(size))
-            line = route(data["points"])
             if self.path == "/route":
+                line = route(data["points"])
                 return self.send(
                     dict(path=list(zip(*ll(*line.xy))), meters=line.length)
                 )
@@ -71,11 +71,20 @@ class Handler(BaseHTTPRequestHandler):
 
             def run():
                 try:
-                    jobs[key]["result"] = build(
-                        data,
-                        Path(tmp.name, key),
-                        lambda v: jobs[key].update(progress=v),
-                    )
+                    with subprocess.Popen(
+                        [sys.executable, "worker.py", str(Path(tmp.name, key))],
+                        stdin=subprocess.PIPE,
+                        stdout=subprocess.PIPE,
+                        text=True,
+                    ) as proc:
+                        proc.stdin.write(json.dumps(data))
+                        proc.stdin.close()
+                        for line in proc.stdout:
+                            jobs[key].update(json.loads(line))
+                        if proc.wait():
+                            raise ValueError(
+                                "Import oder Export fehlgeschlagen. Region, Fahrtrichtung und Terminal prüfen."
+                            )
                 except Exception as e:
                     jobs[key]["error"] = str(e)
                 finally:

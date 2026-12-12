@@ -11,6 +11,10 @@ palette = dict(
     steel=(162, 167, 168),
     wall=(200, 186, 164),
     roof=(137, 80, 61),
+    leaf=(80, 118, 50),
+    bark=(98, 72, 48),
+    fixture=(135, 141, 145),
+    exit=(14, 73, 157),
     pine=(43, 86, 52),
     water=(58, 104, 121),
     blue=(15, 79, 156),
@@ -34,25 +38,59 @@ def materials(z, prefix):
     }
     for name, color in palette.items():
         key = "be_" + name
-        noise = rng.normal(size=(512, 512))
+        from scipy.ndimage import gaussian_filter
+
+        size = 1024 if name in ("asphalt", "grass") else 256
+        grain = rng.normal(size=(size, size))
+
+        def octave(radius):
+            band = gaussian_filter(grain, radius, mode="wrap")
+            return band / max(1e-8, band.std())
+
+        noise = 0.62 * grain + 0.36 * octave(1.6) + 0.28 * octave(7) + 0.25 * octave(26)
+        strength = {
+            "asphalt": 14,
+            "grass": 19,
+            "leaf": 18,
+            "pine": 16,
+            "concrete": 9,
+            "bark": 12,
+        }.get(name, 4)
+        rgb = np.array(color) + noise[:, :, None] * strength
+        if name == "asphalt":
+            rgb[grain > 1.8] += 18
+            rgb[grain < -1.85] -= 13
+        if name == "exit":
+            from PIL import ImageDraw, ImageFont
+
+            face = Image.new("RGB", (512, 204), color)
+            pen = ImageDraw.Draw(face)
+            pen.rounded_rectangle((8, 8, 503, 195), radius=15, outline="white", width=6)
+            pen.text(
+                (30, 52), "Ausfahrt", font=ImageFont.load_default(size=76), fill="white"
+            )
+            pen.line((367, 150, 463, 54), fill="white", width=15)
+            pen.line((390, 54, 463, 54, 463, 127), fill="white", width=15)
+            rgb = np.asarray(face)
+        rough = 0.42 if name in ("steel", "fixture") else 0.88
         layer = dict(
-            roughnessFactor=0.42 if name == "steel" else 0.91,
-            metallicFactor=0.8 if name == "steel" else 0,
+            roughnessFactor=rough,
+            metallicFactor=0.8 if name in ("steel", "fixture") else 0,
         )
-        for field, img in [
-            (
-                "baseColorMap",
-                np.array(color)
-                + noise[:, :, None] * (12 if name in ("grass", "asphalt") else 4),
-            ),
-            (
-                "normalMap",
-                np.dstack(
-                    [128 + 8 * g for g in np.gradient(noise)]
-                    + [np.full_like(noise, 254)]
-                ),
-            ),
-        ]:
+        images = {"baseColorMap": rgb}
+        if strength > 4:
+            dx, dy = [
+                (np.roll(noise, -1, axis=i) - np.roll(noise, 1, axis=i))
+                * strength
+                / 115
+                for i in (1, 0)
+            ]
+            normal = np.dstack([-dx, dy, np.ones_like(dx)])
+            images["normalMap"] = 127.5 * (
+                1 + normal / np.linalg.norm(normal, axis=2)[:, :, None]
+            )
+            images["roughnessMap"] = 220 + 15 * noise
+        for field, img in images.items():
             fn = "art/" + key + field + ".png"
             buf = BytesIO()
             Image.fromarray(img.clip(0, 255).astype("uint8")).save(
@@ -92,13 +130,28 @@ class Mesh:
             ]
             count += len(t)
             cells = np.floor(t.mean(1)[:, :2] / 256).astype(int)
+            if k == "exit":
+                cells[1::2] = cells[::2]
             order = np.lexsort(cells.T)
             for ids in np.split(
                 order, np.where(np.any(np.diff(cells[order], axis=0), axis=1))[0] + 1
             ):
                 if len(ids):
                     chunks[
-                        (*cells[ids[0]], k not in ("paint", "pine", "blue", "water"))
+                        (
+                            *cells[ids[0]],
+                            k
+                            not in (
+                                "paint",
+                                "pine",
+                                "blue",
+                                "water",
+                                "leaf",
+                                "bark",
+                                "fixture",
+                                "exit",
+                            ),
+                        )
                     ][k] = t[ids]
         for i, ((x, y, physical), parts) in enumerate(chunks.items()):
             origin = np.array([256 * x + 128, 256 * y + 128, 0.0])
@@ -126,6 +179,11 @@ class Mesh:
                 steep = np.repeat(abs(n[:, 2]) < 0.6, 3)
                 uv[steep, 0] = p[steep, 0] + p[steep, 1]
                 uv[steep, 1] = p[steep, 2]
+                if k == "exit":
+                    uv = np.tile(
+                        [[0, 0], [4, 0], [4, 4], [0, 0], [4, 4], [0, 4]],
+                        (len(t) // 2, 1),
+                    )
                 sources = []
                 inputs = c.source.InputList()
                 for typ, arr, fields in [
@@ -146,13 +204,21 @@ class Mesh:
                 children.append(
                     c.scene.GeometryNode(geom, [c.scene.MaterialNode(key, mat, [])])
                 )
-                if k not in ("paint", "pine", "steel", "blue"):
+                if k not in (
+                    "paint",
+                    "pine",
+                    "blue",
+                    "leaf",
+                    "bark",
+                    "fixture",
+                    "exit",
+                ):
                     far.append(
                         c.scene.GeometryNode(geom, [c.scene.MaterialNode(key, mat, [])])
                     )
             levels = [
                 c.scene.Node(
-                    "sector350" if len(far) < len(children) else "sector2",
+                    "sector240" if len(far) < len(children) else "sector2",
                     children=children,
                 )
             ]

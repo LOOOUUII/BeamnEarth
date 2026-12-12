@@ -1,3 +1,4 @@
+import os
 import gzip, json, math, networkx as nx, numpy as np, shapely as s
 from scipy.spatial import cKDTree
 from pyproj import Transformer
@@ -5,7 +6,7 @@ from pathlib import Path
 from PIL import Image
 import requests
 
-bounds, features = json.load(gzip.open("data/region.gz"))
+bounds, features = json.load(gzip.open(os.getenv("BE_REGION", "data/region.gz")))
 west, south, east, north = bounds
 crs = f"+proj=aeqd +lat_0={(south + north) / 2} +lon_0={(west + east) / 2} +datum=WGS84 +units=m"
 xy = Transformer.from_crs(4326, crs, always_xy=True).transform
@@ -28,15 +29,39 @@ def num(v, d):
         return d
 
 
+def cost(h):
+    return {
+        "motorway": 0.58,
+        "motorway_link": 0.77,
+        "trunk": 0.8,
+        "primary": 0.9,
+        "residential": 1.2,
+        "service": 1.8,
+    }.get(h, 1.0)
+
+
 for kind, pts, tags in features:
     p = list(zip(*xy(*zip(*pts))))
     if kind == "road":
-        for a, b in zip(p, p[1:]):
+        dense = list(s.LineString(p).segmentize(20).coords)
+        for a, b in zip(dense, dense[1:]):
             if a == b:
                 continue
-            graph.add_edge(a, b, weight=math.dist(a, b))
+            graph.add_edge(
+                a,
+                b,
+                weight=math.dist(a, b) * cost(tags["highway"]),
+                meters=math.dist(a, b),
+                highway=tags["highway"],
+            )
             if not directed(tags):
-                graph.add_edge(b, a, weight=math.dist(a, b))
+                graph.add_edge(
+                    b,
+                    a,
+                    weight=math.dist(a, b) * cost(tags["highway"]),
+                    meters=math.dist(a, b),
+                    highway=tags["highway"],
+                )
     if len(p) < 2:
         g = s.Point(p[0])
     elif kind in ("wood", "building", "water") and len(p) > 3:
@@ -53,12 +78,30 @@ index = s.STRtree([g for _, g, _ in objects])
 def route(points):
     if not 2 <= len(points) <= 80:
         raise ValueError("2 bis 80 Punkte wählen")
-    d, ids = tree.query(list(zip(*xy(*zip(*points)))))
+    coords = list(zip(*xy(*zip(*points))))
+    d, ids = tree.query(coords)
+    # Prefer the nearby mainline over a parallel local street, retaining carriageway direction.
+    for j, point in enumerate(coords):
+
+        def score(i):
+            factor = min(
+                (cost(t["highway"]) for t in graph[nodes[i]].values()), default=1.0
+            )
+            return math.dist(nodes[i], point) + factor * 16
+
+        ids[j] = min(tree.query_ball_point(point, d[j] + 14), key=score)
     if max(d) > 180:
         raise ValueError("Kein Straßenknoten im Umkreis von 180 m. Datengebiet prüfen.")
     path = [nodes[ids[0]]]
     for i in ids[1:]:
-        path.extend(nx.shortest_path(graph, path[-1], nodes[i], weight="weight")[1:])
+        try:
+            path.extend(
+                nx.shortest_path(graph, path[-1], nodes[i], weight="weight")[1:]
+            )
+        except nx.NetworkXNoPath as exc:
+            raise ValueError(
+                "Keine durchgehende Fahrtrichtung. Wegpunkte prüfen."
+            ) from exc
     if len(path) < 2:
         raise ValueError("Punkte liegen zu nah beieinander")
     line = s.LineString(path)
