@@ -54,6 +54,8 @@ class Tests(unittest.TestCase):
                 "document.querySelector('#export').textContent.includes('GitHub')",
                 timeout=10000,
             )
+            p.tap("#demo")
+            p.wait_for_selector("#export:enabled")
             self.assertEqual(p.inner_text("#km"), "2,93 km")
             coords = p.evaluate("points.map(p=>map.latLngToContainerPoint(rev(p)))")
             p.tap("#clear")

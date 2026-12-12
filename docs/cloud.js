@@ -97,7 +97,7 @@ async function cloudInit(){
   if(!confirm('Nur für '+owner+'. Route und ZIP werden öffentlich. Erstelle das vorausgefüllte Issue auf GitHub und kehre für den Fortschritt zurück.'))return
   const id=crypto.randomUUID().replaceAll('-','')
   const data=settings()
-  data.points=points.map(p=>p.map(x=>+x.toFixed(7)))
+  data.points=data.points.map(p=>p.map(x=>+x.toFixed(7)))
   const query=new URLSearchParams({title:'BeamEarth '+id+' 0%',body:JSON.stringify(data)})
   job={id,time:Date.now(),data};localStorage.setItem(key,JSON.stringify(job))
   $('zip').hidden=true

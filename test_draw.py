@@ -20,6 +20,8 @@ with sync_playwright() as pw:
         p.wait_for_function(
             "document.querySelector('#export').textContent.includes('GitHub')"
         )
+        p.tap("#demo")
+        p.wait_for_selector("#export:enabled")
         path = p.evaluate("line.getLatLngs().map(p=>map.latLngToContainerPoint(p))")
         p.tap("#clear")
         p.tap("#free")

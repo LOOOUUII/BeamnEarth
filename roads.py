@@ -80,16 +80,34 @@ def route(points):
         raise ValueError("2 bis 80 Punkte wählen")
     coords = list(zip(*xy(*zip(*points))))
     d, ids = tree.query(coords)
-    # Prefer the nearby mainline over a parallel local street, retaining carriageway direction.
+    # Compare local road headings with the stroke, especially on divided highways.
     for j, point in enumerate(coords):
+        before = coords[max(0, j - 1)]
+        after = coords[min(len(coords) - 1, j + 1)]
+        heading = np.subtract(after, before)
+        heading = heading / max(0.001, np.linalg.norm(heading))
 
         def score(i):
-            factor = min(
-                (cost(t["highway"]) for t in graph[nodes[i]].values()), default=1.0
+            node = nodes[i]
+            options = []
+            edges = (
+                graph.out_edges(node, data=True)
+                if j + 1 < len(coords)
+                else graph.in_edges(node, data=True)
             )
-            return math.dist(nodes[i], point) + factor * 16
+            for a, b, meta in edges:
+                direction = np.subtract(b, a) / meta["meters"]
+                alignment = float(np.dot(heading, direction))
+                # Prefer a matching motorway to a nearby ramp or opposite carriageway.
+                penalty = 40 * max(0.0, 0.75 - alignment)
+                if meta["highway"] != "motorway":
+                    penalty += 10
+                options.append(16 * cost(meta["highway"]) + penalty)
+            return math.dist(node, point) + min(options, default=100.0)
 
-        ids[j] = min(tree.query_ball_point(point, d[j] + 14), key=score)
+        candidates = tree.query_ball_point(point, min(180, d[j] + 45))
+        if candidates:
+            ids[j] = min(candidates, key=score)
     if max(d) > 180:
         raise ValueError("Kein Straßenknoten im Umkreis von 180 m. Datengebiet prüfen.")
     path = [nodes[ids[0]]]

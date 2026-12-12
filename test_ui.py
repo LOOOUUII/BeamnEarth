@@ -11,6 +11,8 @@ with sync_playwright() as pw:
         )
         p.on("pageerror", lambda e: print(e))
         p.goto("http://127.0.0.1:8080")
+        p.click("#demo")
+        p.wait_for_selector("#export:enabled")
         p.wait_for_selector("#export:enabled", timeout=15000)
         print(p.inner_text("body"))
         p.screenshot(path="/tmp/ui" + str(mobile) + ".png")

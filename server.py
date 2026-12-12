@@ -21,7 +21,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         path = self.path.split("?")[0][1:] or "index.html"
-        if path in ["index.html", "leaflet.css", "leaflet.js", "app.js"]:
+        if path in ["index.html", "leaflet.css", "leaflet.js", "app.js", "places.json"]:
             import mimetypes
 
             return self.send(

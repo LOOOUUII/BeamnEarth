@@ -21,17 +21,43 @@ hr{border:none;border-top:1px solid #e4e6ec;margin:18px 0}
 @media(max-width:680px){section{bottom:max(18px,env(safe-area-inset-bottom));max-height:49dvh;overflow:auto}nav{top:calc(58px + env(safe-area-inset-top))}header{top:calc(8px + env(safe-area-inset-top))}button,select,a.save{min-height:44px}input{height:24px}select{font-size:16px}}
 section.tracking>p,section.tracking>hr,section.tracking>input,section.tracking>.row:not(:first-child),section.tracking>#export{display:none}section.tracking progress{margin:12px 0}section.tracking button{margin-top:12px}@media(max-width:680px){section>p{font-size:12px;margin:4px 0}section{padding:10px 14px}section hr{margin:4px 0}section input{margin:2px 0}.primary{margin:4px 0}section>h1{margin:2px 0}}
 @media(max-width:680px){nav{gap:2px;max-width:calc(100vw - 12px);left:6px;padding:3px}nav button{font-size:13px;padding:6px}.leaflet-top{top:116px}#place{display:none}section .row button{padding:7px}}#germany{color:var(--blue)}
+
+#search{position:absolute;top:104px;left:24px;width:330px;z-index:710}
+#query,#results{margin:0;border:1px solid #d5deed;background:white;border-radius:14px;box-shadow:0 4px 20px #17365320;width:100%;font-size:16px}
+#query{height:48px;padding:0 15px}
+#results{margin-top:5px;max-height:36dvh;overflow:auto}
+#results button{background:white;text-align:left;width:100%;min-height:44px}
+#results button:hover{background:#edf4ff}
+#results button small{display:block}
+#results:empty{display:none}
+#tip{font-size:13px;margin:6px 0}
+#note{margin:6px 0;color:#265892}
+#demo{font-size:12px}
+#config{padding:6px}
+@media(max-width:680px){
+ header{display:none}#search{top:calc(6px + env(safe-area-inset-top));left:10px;width:calc(100% - 20px)}
+ nav{top:calc(59px + env(safe-area-inset-top));left:10px;width:calc(100% - 20px);max-width:unset}
+ .leaflet-top{top:calc(116px + env(safe-area-inset-top))}
+ section{max-height:43dvh;bottom:max(21px,env(safe-area-inset-bottom))}
+ h1,hr{display:none}#note{font-size:12px}
+ section:not(.ready):not(.tracking) .settings,section:not(.ready):not(.tracking) #export,section:not(.ready) #config{display:none}
+ section.tracking .settings{display:none}
+ #tip{font-size:13px}section.ready #tip{display:none}
+ .leaflet-control-attribution{font-size:10px!important}
+}
+@media(max-height:550px){section{max-height:50dvh;overflow:auto}#search{top:4px}nav{top:56px}}
 </style>
 <div id="map"></div>
+<form id="search" role="search"><input id="query" type="search" autocomplete="off" placeholder="Ort oder PLZ suchen · z. B. Michendorf" aria-label="Ort oder Postleitzahl"><div id="results"></div></form>
 <header><svg width="32" height="32" viewBox="0 0 32 32"><rect width="32" height="32" rx="10" fill="#1262ee"/><path d="M5 22L13 9L18 17L22 11L28 22M10 24L16 19" fill="none" stroke="white" stroke-width="2.6" stroke-linejoin="round"/></svg>BeamEarth <small>Streckeneditor</small></header>
-<nav><button id="draw" class="active">✎ Zeichnen</button><button id="free">Freihand</button><button id="pan">Karte</button><button id="undo" title="Letzten Punkt entfernen">↶</button><button id="clear">Neu</button></nav>
-<section><div class="row"><small>BEAMNG.DRIVE</small><output id="km"></output></div><h1>Deine Strecke</h1>
-<p>Deutschland · Bis 12 km. Außerhalb Bremens gehen Wegpunkte zur Vorschau an OSRM.</p>
-<div class="row"><button id="germany">DE</button><button id="fit">Route zeigen</button><button id="demo">Beispiel A1</button></div><hr>
-<div class="row"><label for="margin">Umgebung je Seite</label><output id="width"></output></div>
+<nav><button id="draw" class="active">Punkte</button><button id="free">Freihand</button><button id="pan">Karte</button><button id="undo" title="Letzten Punkt entfernen">↶</button><button id="clear">Neu</button></nav>
+<section><div class="row"><small>BEAMEARTH · DE</small><output id="km"></output></div><h1>Deine Strecke</h1>
+<small id="note" role="status"></small><p id="tip">Ort suchen, zur Straße zoomen und in Fahrtrichtung zeichnen. Bis 12 km · Vorschau über OSRM.</p>
+<div class="row"><button id="germany">Deutschland</button><button id="fit">Route</button><button id="demo">Demo A1</button></div><hr>
+<div class="settings"><div class="row"><label for="margin">Umgebung je Seite</label><output id="width"></output></div>
 <input type="range" min="50" max="1000" step="50" id="margin" value="500">
-<div class="row"><label for="grid">Geländeraster</label><select id="grid"><option value="2">2 m</option><option value="4" selected>4 m</option><option value="8">8 m</option></select></div>
+<div class="row"><label for="grid">Geländeraster</label><select id="grid"><option value="2">2 m</option><option value="4" selected>4 m</option><option value="8">8 m</option></select></div></div>
 <button class="primary" id="export" disabled>ZIP generieren ↓</button><progress hidden max="100"></progress>
 <div class="row"><a class="save" id="config" download="route.json">Route speichern</a><a class="save" hidden id="zip" download="BeamEarth.zip">ZIP laden ↓</a></div>
-<small id="note" role="status"></small></section><div id="place"></div>
-<script src="leaflet.js"></script><script src="cloud.js"></script><script src="app.js"></script></html>
+</section><div id="place"></div>
+<script src="leaflet.js"></script><script src="cloud.js?v=3"></script><script src="app.js?v=3"></script></html>

@@ -17,6 +17,7 @@ def publish(repo):
         "leaflet.js",
         "LICENSE",
         "cloud.js",
+        "places.json",
     ]:
         shutil.copyfile(Path("web") / name, dest / name)
     (dest / ".nojekyll").touch()
@@ -25,7 +26,7 @@ def publish(repo):
         .read_text()
         .replace(
             '<script src="app.js">',
-            '<script src="cloud.js"></script><script src="app.js">',
+            '<script src="cloud.js?v=3"></script><script src="app.js?v=3">',
         )
     )
     ids = {node: i for i, node in enumerate(graph)}
